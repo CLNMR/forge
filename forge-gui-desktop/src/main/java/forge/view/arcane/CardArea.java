@@ -122,7 +122,7 @@ public class CardArea extends CardPanelContainer implements CardPanelMouseListen
         }
 
         int maxWidth = 0, maxHeight = 0;
-        if (this.isVertical && this.maxCardsPerRow <= 0) {
+        if (this.isVertical && this.maxCardsPerRow <= 0 && !overlapInModernUi()) {
             while (true) {
                 cardHeight = Math.round(cardWidth * CardPanel.ASPECT_RATIO);
                 this.cardSpacingX = Math.round(cardWidth * CardArea.VERT_CARD_SPACING_X);
@@ -183,6 +183,12 @@ public class CardArea extends CardPanelContainer implements CardPanelMouseListen
             }
         }
         else {
+            final float coverage = overlapInModernUi() ? 0.72f : this.maxCoverage;
+            if (overlapInModernUi()) {
+                // one row of cards as tall as the area allows
+                final int fitWidth = (int) Math.floor((cardAreaHeight - (CardArea.GUTTER_Y * 2) - bannerSpace - 4) / CardPanel.ASPECT_RATIO);
+                cardWidth = Math.max(this.getCardWidthMin(), Math.min(cardWidth, fitWidth));
+            }
             while (true) {
                 cardHeight = Math.round(cardWidth * CardPanel.ASPECT_RATIO);
                 final int extraCardSpacingX = Math.round(cardWidth * CardArea.HORIZ_CARD_SPACING_X);
@@ -205,9 +211,9 @@ public class CardArea extends CardPanelContainer implements CardPanelMouseListen
                 int actualRowWidth = (int) Math.floor(((this.actualCardsPerRow - 1) * this.cardSpacingX) + cardWidth);
                 final float overflow = actualRowWidth - availableRowWidth;
                 if (overflow > 0) {
-                    if (this.maxCardsPerRow <= 0) {
+                    if (this.maxCardsPerRow <= 0 || overlapInModernUi()) {
                         float offsetX = overflow / (this.actualCardsPerRow - 1);
-                        offsetX = Math.min(offsetX, cardWidth * this.maxCoverage);
+                        offsetX = Math.min(offsetX, cardWidth * coverage);
                         this.cardSpacingX -= offsetX;
                     }
                 }
@@ -223,6 +229,11 @@ public class CardArea extends CardPanelContainer implements CardPanelMouseListen
 
             float x = CardArea.GUTTER_X;
             int y = CardArea.GUTTER_Y;
+            if (overlapInModernUi() && this.getCardPanels().size() <= this.actualCardsPerRow) {
+                // a single row of hand cards sits centred, like a hand held in front of you
+                final int rowWidth = (int) Math.floor(((this.getCardPanels().size() - 1) * this.cardSpacingX) + cardWidth);
+                x += Math.max(0, (cardAreaWidth - (CardArea.GUTTER_X * 2) - rowWidth) / 2f);
+            }
             int zOrder = 0, rowCount = 0;
             for (final CardPanel panel : this.getCardPanels()) {
                 if (panel != this.getMouseDragPanel()) {
@@ -250,6 +261,11 @@ public class CardArea extends CardPanelContainer implements CardPanelMouseListen
         }
 
         super.doLayout();
+    }
+
+    /** Hand areas in the modern UI overlap cards instead of shrinking them, and centre the row. */
+    protected boolean overlapInModernUi() {
+        return false;
     }
 
     @Override

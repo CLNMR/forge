@@ -177,6 +177,10 @@ public class FScreen {
         this.isMatch = isMatch;
     }
 
+    private static FileLocation matchLayoutFile() {
+        return forge.toolbox.ModernTheme.ENABLED ? ForgeConstants.MATCH_LAYOUT_FILE_MODERN : ForgeConstants.MATCH_LAYOUT_FILE;
+    }
+
     public static FScreen getMatchScreen(final CMatchUI controller, final VMatchUI view) {
         return new FScreen(
                 view,
@@ -185,7 +189,7 @@ public class FScreen {
                 FSkin.getIcon(FSkinProp.ICO_ALPHASTRIKE), //TODO: Create icon for match screen
                 true,
                 "lblConcedeGame",
-                ForgeConstants.MATCH_LAYOUT_FILE,
+                matchLayoutFile(),
                 true);
     }
 
@@ -244,7 +248,7 @@ public class FScreen {
         return deleteLayoutFile(layoutFile);
     }
     public static boolean deleteMatchLayoutFile() {
-        return deleteLayoutFile(ForgeConstants.MATCH_LAYOUT_FILE);
+        return deleteLayoutFile(matchLayoutFile());
     }
     private static boolean deleteLayoutFile(final FileLocation file) {
         try {

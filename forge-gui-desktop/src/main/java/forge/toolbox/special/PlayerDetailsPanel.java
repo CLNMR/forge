@@ -89,6 +89,12 @@ public class PlayerDetailsPanel extends JPanel {
         row5.setBackground(FSkin.getColor(FSkin.Colors.CLR_ZEBRA));
         row6.setOpaque(false);
         row7.setBackground(FSkin.getColor(FSkin.Colors.CLR_ZEBRA));
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            for (final SkinnedPanel r : new SkinnedPanel[] {row1, row2, row3, row4, row5, row6, row7}) {
+                r.setOpaque(false);
+            }
+            setOpaque(false);
+        }
 
         // Hand, library, graveyard, exile, flashback, command
         final String constraintsCell = "w 50%-4px!, h 100%!, gapleft 2px, gapright 2px";

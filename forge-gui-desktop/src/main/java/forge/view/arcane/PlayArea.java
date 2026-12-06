@@ -468,7 +468,7 @@ public class PlayArea extends CardPanelContainer implements CardPanelMouseListen
         }
 
         // should find an appropriate width of card
-        int maxCardWidth = this.getCardWidthMax();
+        int maxCardWidth = forge.toolbox.ModernTheme.ENABLED ? Math.min(this.getCardWidthMax(), 150) : this.getCardWidthMax();
         setCardWidth(maxCardWidth);
         int minCardWidth = this.getCardWidthMin();
         int lastGoodCardWidth = minCardWidth;
@@ -1308,7 +1308,7 @@ public class PlayArea extends CardPanelContainer implements CardPanelMouseListen
 
     private void setCardWidth(int cardWidth0) {
         this.cardWidth = cardWidth0;
-        this.cardHeight = Math.round(this.cardWidth * CardPanel.ASPECT_RATIO);
+        this.cardHeight = Math.round(this.cardWidth * (forge.toolbox.ModernTheme.ENABLED ? ModernCardTile.TILE_ASPECT : CardPanel.ASPECT_RATIO));
         this.extraCardSpacingX = Math.round(this.cardWidth * PlayArea.EXTRA_CARD_SPACING_X);
         this.cardSpacingX = (this.cardHeight - this.cardWidth) + this.extraCardSpacingX;
         this.cardSpacingY = Math.round(this.cardHeight * PlayArea.CARD_SPACING_Y);

@@ -7,6 +7,8 @@ DEPS="${DEPS:-$HOME/Developer/forge-devdata/deps.jar}"
 OUT="$ROOT/forge-gui-desktop/target/dev-classes"
 mkdir -p "$OUT"
 find "$ROOT/forge-gui-desktop/src/main/java" -name '*.java' > "$OUT/../dev-sources.txt"
+# forge-gui files changed since the deps jar was built shadow their jar copies (dev-classes comes first)
+find "$ROOT/forge-gui/src/main/java" -name '*.java' -newer "$DEPS" >> "$OUT/../dev-sources.txt"
 if ! javac -nowarn -encoding UTF-8 --release 17 -proc:none -cp "$DEPS" -d "$OUT" @"$OUT/../dev-sources.txt" > "$OUT/../javac.log" 2>&1; then
   grep -v '^Note:' "$OUT/../javac.log"
   echo "BUILD FAILED"

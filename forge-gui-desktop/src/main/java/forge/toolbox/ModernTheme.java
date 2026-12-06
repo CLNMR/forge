@@ -245,13 +245,7 @@ public final class ModernTheme {
         g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(w / 2.0, h / 2.0), w * 0.62f,
                 new float[] {0f, 0.55f, 1f}, new Color[] {new Color(0x1B2533), new Color(0x121922), new Color(0x080B10)}));
         g.fillRect(0, 0, w, h);
-        // the seam: a soft band of light across the middle
-        g.setPaint(new java.awt.LinearGradientPaint(0, h / 2f - 90, 0, h / 2f + 90, new float[] {0f, 0.5f, 1f},
-                new Color[] {new Color(255, 255, 255, 0), new Color(120, 150, 190, 18), new Color(255, 255, 255, 0)}));
-        g.fillRect(0, h / 2 - 90, w, 180);
-        g.setPaint(new java.awt.LinearGradientPaint(0, 0, w, 0, new float[] {0f, 0.5f, 1f},
-                new Color[] {alpha(ACCENT, 0), alpha(ACCENT, 70), alpha(ACCENT, 0)}));
-        g.fillRect(0, h / 2, w, 1);
+        // (the seam between the two battlefields is drawn by the local player's field itself)
         // fine grain so large flat areas don't band
         final java.util.Random rnd = new java.util.Random(7);
         for (int i = 0; i < 60000; i++) {

@@ -51,7 +51,15 @@ public final class DragCell extends JPanel implements ILocalRepaint {
             }
         }
     };
-    private final FPanel pnlBody = new FPanel();
+    private final FPanel pnlBody = new FPanel() {
+        @Override
+        public void paintComponent(final Graphics g) {
+            if (isBoardCell()) {
+                return; // the battlefield and hands sit directly on the match backdrop
+            }
+            super.paintComponent(g);
+        }
+    };
     private final JPanel pnlBorderRight = new JPanel();
     private final JPanel pnlBorderBottom = new JPanel();
     private final int tabPaddingPx = 2;
@@ -109,7 +117,11 @@ public final class DragCell extends JPanel implements ILocalRepaint {
                 availableDocs++;
             }
         }
-        final int headH = (availableDocs > 0 && (showTabs || availableDocs > 1) ? SLayoutConstants.HEAD_H : 0);
+        int headH = (availableDocs > 0 && (showTabs || availableDocs > 1) ? SLayoutConstants.HEAD_H : 0);
+        if (isBoardCell() || isModernDockCell()) {
+            headH = 0;
+        }
+        pnlBody.setOpaque(!isBoardCell());
         this.add(pnlHead,
                 "w 100% - " + borderT + "px!" + ", " + "h " + headH + "px!");
         this.add(pnlBorderRight,
@@ -121,6 +133,29 @@ public final class DragCell extends JPanel implements ILocalRepaint {
         if (this.isShowing()) {
             this.validate();
         }
+    }
+
+    /**
+     * In the modern UI, cells that hold only player fields and hands form one open board:
+     * no tab strip, no panel fill.
+     */
+    public boolean isBoardCell() {
+        if (!forge.toolbox.ModernTheme.ENABLED || allDocs.isEmpty()) {
+            return false;
+        }
+        for (final IVDoc<? extends ICDoc> doc : allDocs) {
+            final String id = doc.getDocumentID() == null ? "" : doc.getDocumentID().name();
+            if (!id.startsWith("FIELD_") && !id.startsWith("HAND_")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The button dock needs no caption in the modern UI; its icons speak for themselves. */
+    private boolean isModernDockCell() {
+        return forge.toolbox.ModernTheme.ENABLED && allDocs.size() == 1 && allDocs.get(0).getDocumentID() != null
+                && "BUTTON_DOCK".equals(allDocs.get(0).getDocumentID().name());
     }
 
     /**

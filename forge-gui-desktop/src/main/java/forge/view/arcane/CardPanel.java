@@ -71,6 +71,7 @@ import forge.toolbox.CardFaceSymbols;
 import forge.toolbox.FSkin;
 import forge.toolbox.FSkin.SkinnedPanel;
 import forge.toolbox.IDisposable;
+import forge.toolbox.ModernTheme;
 import forge.util.CardTranslation;
 import forge.view.arcane.util.OutlinedLabel;
 
@@ -263,6 +264,9 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
             return;
         }
         imagePanel.setImage(srcImage);
+        if (ModernTheme.ENABLED) {
+            doLayout();
+        }
         repaint();
     }
 
@@ -310,10 +314,81 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         super.paint(g2d);
     }
 
+    /** True when this panel is a permanent on a battlefield drawn as a modern art tile. */
+    public final boolean isTile() {
+        return ModernCardTile.appliesTo(this, card);
+    }
+
+    private void paintTileBase(final Graphics2D g2d) {
+        final int x = cardXOffset, y = cardYOffset, w = cardWidth, h = cardHeight;
+        if (isPreferenceEnabled(FPref.UI_SHOW_AUTOTAP_PREVIEW) && matchUI.getActionableStrength(getCard()) >= 2) {
+            ModernCardTile.glow(g2d, x, y, w, h, new Color(0xF5D547), 3);
+        }
+        if (matchUI.isHighlighted(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, ModernCardTile.GLOW_CHOSEN, 3);
+        } else if (isSelected) {
+            ModernCardTile.glow(g2d, x, y, w, h, Color.WHITE, 2);
+        } else if (matchUI.isSelectable(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.ACCENT, 3);
+        } else if (card.isAttacking()) {
+            ModernCardTile.glow(g2d, x, y, w, h, ModernCardTile.GLOW_ATTACK, 3);
+        } else if (isPreferenceEnabled(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS) && matchUI.isActionable(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, parseActionableHighlightColor(), 2);
+        } else if (zoneBannerColor != null) {
+            ModernCardTile.glow(g2d, x, y, w, h, zoneBannerColor, 1);
+        }
+        final boolean canShow = matchUI.mayView(card);
+        ModernCardTile.paintBase(g2d, card, matchUI.getLocalPlayers(), canShow, x, y, w, h,
+                GuiBase.getInterface().getScreenScale());
+    }
+
+    /** A full card (hand, stack, zones) in the modern UI: soft glows instead of solid frames. */
+    private void paintModernCardBase(final Graphics2D g2d) {
+        final int x = cardXOffset, y = cardYOffset, w = cardWidth, h = cardHeight;
+        final int corner = Math.max(6, Math.round(w * 0.09f));
+        if (isPreferenceEnabled(FPref.UI_SHOW_AUTOTAP_PREVIEW) && matchUI.getActionableStrength(getCard()) >= 2) {
+            ModernCardTile.glow(g2d, x, y, w, h, new Color(0xF5D547), 3);
+        }
+        if (matchUI.isHighlighted(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, ModernCardTile.GLOW_CHOSEN, 3);
+        } else if (isSelected) {
+            ModernCardTile.glow(g2d, x, y, w, h, Color.WHITE, 2);
+        } else if (matchUI.isSelectable(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.ACCENT, 3);
+        } else if (hasFlash && matchUI.mayView(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, new Color(0x45D0E6), 2);
+        } else if (isPreferenceEnabled(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS) && matchUI.isActionable(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, parseActionableHighlightColor(), 2);
+        } else if (zoneBannerColor != null) {
+            ModernCardTile.glow(g2d, x, y, w, h, zoneBannerColor, 1);
+        }
+        g2d.setColor(new Color(0, 0, 0, 90));
+        g2d.fillRoundRect(x + 1, y + 3, w, h, corner, corner);
+        g2d.setColor(Color.black);
+        g2d.fillRoundRect(x, y, w, h, corner, corner);
+    }
+
+    /** In the modern UI the text overlays are only a stand-in for a missing card scan. */
+    private boolean modernNeedsTextOverlay() {
+        if (!ModernTheme.ENABLED) {
+            return true;
+        }
+        final BufferedImage img = imagePanel == null ? null : imagePanel.getSrcImage();
+        return img == null || forge.ImageCache.isDefaultImage(img);
+    }
+
     @Override
     protected final void paintComponent(final Graphics g) {
         final Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        if (isTile()) {
+            paintTileBase(g2d);
+            return;
+        }
+        if (ModernTheme.ENABLED && card != null) {
+            paintModernCardBase(g2d);
+            return;
+        }
 
         boolean noBorderPref = !isPreferenceEnabled(FPref.UI_RENDER_BLACK_BORDERS);
         boolean cardImgHasAlpha = imagePanel != null && imagePanel.getSrcImage() != null && imagePanel.getSrcImage().getColorModel().hasAlpha();
@@ -436,6 +511,10 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         }
 
         final boolean canShow = matchUI.mayView(card);
+        if (isTile()) {
+            paintTileOverlays((Graphics2D) g, canShow);
+            return;
+        }
         if (canShow && ZoneType.Battlefield.equals(card.getZone())) {
             CardStateView cardStateView = card.getCurrentState();
             if (card.isSplitCard() && card.hasAlternateState() && !card.isFaceDown() && !CardStateName.Original.equals(cardStateView.getState())) {
@@ -478,6 +557,41 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         }
     }
 
+    private void paintTileOverlays(final Graphics2D g2d, final boolean canShow) {
+        final int x = cardXOffset, y = cardYOffset, w = cardWidth, h = cardHeight;
+        final boolean hasArt = ModernCardTile.art(card, matchUI.getLocalPlayers(),
+                Math.round((w - 2 * Math.max(2, Math.round(w * 0.025f))) * GuiBase.getInterface().getScreenScale()),
+                Math.round((h - 2 * Math.max(2, Math.round(w * 0.025f))) * GuiBase.getInterface().getScreenScale())) != null;
+        if (canShow && card.isSplitCard() && card.hasAlternateState() && !card.isFaceDown()) {
+            final CardStateName sn = card.getCurrentState().getState();
+            if (sn == CardStateName.EmptyRoom || sn == CardStateName.LeftSplit || sn == CardStateName.RightSplit) {
+                final int s = Math.max(14, w / 4);
+                FSkin.drawImage(g2d, FSkin.getIcon(FSkinProp.ICO_PADLOCK), x + (w - s) / 2, y + (h - s) / 2, s, s);
+            }
+        }
+        if (isShowingOverlays()) {
+            ModernCardTile.paintOverlays(g2d, this, card, canShow, hasArt, x, y, w, h);
+        }
+        if (matchUI.isHighlighted(card)) {
+            CardFaceSymbols.drawSymbol("sacrifice", g2d, x + w / 2 - 20, y + h / 2 - 20);
+        }
+        if (ghost) {
+            drawGhostOverlay(g2d);
+        }
+        if (groupCount >= 2) {
+            drawGroupCountBadge(g2d);
+        }
+        if (hotkeyDigit > 0 && cardWidth >= HOTKEY_BADGE_MIN_CARD_WIDTH) {
+            drawHotkeyDigitBadge(g2d);
+        }
+        if (zoneBannerText != null) {
+            drawZoneBanner(g2d);
+        }
+        if (matchUI.isSelecting() && !matchUI.isSelectable(getCard())) {
+            ModernCardTile.dim(g2d, x, y, w, h, 0.6f);
+        }
+    }
+
     public static void drawFoilEffect(final Graphics g, final CardView card2, final int x, final int y, final int width, final int height, final int borderSize) {
         if (isPreferenceEnabled(FPref.UI_OVERLAY_FOIL_EFFECT)) {
             final int foil = card2.getCurrentState().getFoilIndex();
@@ -499,7 +613,16 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         imagePanel.setSize(imgSize);
 
         final boolean canShow = matchUI.mayView(card);
-        final boolean showText = !imagePanel.hasImage() || !isAnimationPanel;
+        if (isTile()) {
+            imagePanel.setVisible(false);
+            titleText.setVisible(false);
+            ptText.setVisible(false);
+            damageText.setVisible(false);
+            cardIdText.setVisible(false);
+            return;
+        }
+        imagePanel.setVisible(true);
+        final boolean showText = (!imagePanel.hasImage() || !isAnimationPanel) && modernNeedsTextOverlay();
 
         displayCardNameOverlay(showText && canShow && showCardNameOverlay(), imgSize, imgPos);
         displayPTOverlay(showText && (canShow || card.isFaceDown()) && showCardPowerOverlay(), imgSize, imgPos);
@@ -518,6 +641,10 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
 
         boolean cardImgHasAlpha = imagePanel != null && imagePanel.getSrcImage() != null && imagePanel.getSrcImage().getColorModel().hasAlpha();
 
+        if (ModernTheme.ENABLED) {
+            // card scans carry their own border; keep only a hairline of the frame around them
+            return Math.max(1, Math.round(cardWidth * 0.012f));
+        }
         if (!noBorderPref && !(noBorderOnCard && cardImgHasAlpha)) {
             // A 2 px border is necessary to ensure the rounded card corners don't glitch when the card is highlighted
             return noBorderOnCard ? 2 : Math.round(cardWidth * CardPanel.BLACK_BORDER_SIZE);
@@ -663,7 +790,7 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
     }
 
     private void displayIconOverlay(final Graphics g, final boolean canShow) {
-        if (canShow && showCardManaCostOverlay() && cardWidth < 200) {
+        if (canShow && showCardManaCostOverlay() && cardWidth < 200 && modernNeedsTextOverlay()) {
             final boolean showSplitMana = card.isSplitCard() && card.getZone() != ZoneType.Battlefield;
             boolean showPerpetualManaCost = showPerpetualManaCost();
             if (!showSplitMana) {
@@ -955,7 +1082,8 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         cardHeight = height;
         final int rotCenterX = Math.round(width / 2f);
         final int rotCenterY = height - rotCenterX;
-        final int rotCenterToTopCorner = Math.round(width * CardPanel.ROT_CENTER_TO_TOP_CORNER);
+        // distances from the tap pivot to the card's corners; exact for any aspect ratio
+        final int rotCenterToTopCorner = Math.round((float) Math.hypot(width / 2.0, height - width / 2.0));
         final int rotCenterToBottomCorner = Math.round(width * CardPanel.ROT_CENTER_TO_BOTTOM_CORNER);
         final int xOffset = rotCenterX - rotCenterToBottomCorner;
         final int yOffset = rotCenterY - rotCenterToTopCorner;

@@ -55,6 +55,11 @@ public class HandArea extends CardArea {
     }
 
     @Override
+    protected boolean overlapInModernUi() {
+        return forge.toolbox.ModernTheme.ENABLED;
+    }
+
+    @Override
     protected boolean cardPanelDraggable(final CardPanel panel) {
         return panel.getCard() != null;
     }

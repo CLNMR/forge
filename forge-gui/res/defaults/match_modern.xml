@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<layout>
+	<cell x="0.0" y="0.0" w="0.76" h="0.355">
+		<doc>FIELD_1</doc>
+	</cell>
+	<cell x="0.0" y="0.355" w="0.76" h="0.355">
+		<doc>FIELD_0</doc>
+	</cell>
+	<cell x="0.0" y="0.71" w="0.76" h="0.29">
+		<doc>HAND_0</doc>
+	</cell>
+	<cell x="0.76" y="0.0" w="0.24" h="0.47">
+		<doc>CARD_PICTURE</doc>
+		<doc>CARD_DETAIL</doc>
+	</cell>
+	<cell x="0.76" y="0.47" w="0.24" h="0.26">
+		<doc>REPORT_STACK</doc>
+		<doc>REPORT_COMBAT</doc>
+		<doc>REPORT_LOG</doc>
+		<doc>REPORT_DEPENDENCIES</doc>
+	</cell>
+	<cell x="0.76" y="0.73" w="0.24" h="0.06">
+		<doc>BUTTON_DOCK</doc>
+	</cell>
+	<cell x="0.76" y="0.79" w="0.24" h="0.21">
+		<doc>REPORT_MESSAGE</doc>
+		<doc>DEV_MODE</doc>
+	</cell>
+</layout>

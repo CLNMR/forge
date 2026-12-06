@@ -109,6 +109,13 @@ public class ScaledImagePanel extends JPanel {
         //ResampleOp resizer = new ResampleOp(DimensionConstrain.createMaxDimension(this.getWidth(), this.getHeight(), !scaleLarger));
         //resizer.setUnsharpenMask(UnsharpenMask.Soft);
         BufferedImage img = getSrcImage(); //resizer.filter(getSrcImage(), null);
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            final java.awt.Graphics2D g2 = (java.awt.Graphics2D) g;
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            final float arc = Math.max(8f, sz.width * 0.085f);
+            g2.clip(new java.awt.geom.RoundRectangle2D.Float(0, 0, sz.width, sz.height, arc, arc));
+        }
         float screenScale = GuiBase.getInterface().getScreenScale();
 
         boolean needsScale = Math.round(img.getWidth() / screenScale) < sz.width;

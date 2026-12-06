@@ -93,7 +93,7 @@ public class VDock implements IVDoc<CDock> {
     @Override
     public void populate() {
         final JPanel pnl = parentCell.getBody();
-        pnl.setLayout(forge.toolbox.ModernTheme.ENABLED ? new FlowLayout(FlowLayout.CENTER, 8, 5) : new FlowLayout(FlowLayout.CENTER, 10, 10));
+        pnl.setLayout(forge.toolbox.ModernTheme.ENABLED ? new FlowLayout(FlowLayout.CENTER, 3, 5) : new FlowLayout(FlowLayout.CENTER, 10, 10));
 
         state = loadLayout();
         installInteractionHandlers(pnl);

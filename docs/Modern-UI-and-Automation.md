@@ -24,6 +24,20 @@ and combo boxes, gold Start and OK buttons, thin scrollbars, taller list and tab
 panel tabs in every docked layout, the phase strip, life totals, the dock, the prompt, stack
 entries, dialogs, menus, tooltips and the end-of-game card.
 
+### Battlefield
+
+- Permanents are drawn as **art tiles** (`view/arcane/ModernCardTile.java`): the illustration cropped
+  from the card scan, a slim name plate, a power/toughness badge (green when buffed, red when
+  reduced or damaged; gold loyalty and red defense badges), keyword icons, counter chips and
+  attack/block/summoning-sick markers. Glows replace the solid frames: white hover, gold for
+  choices, orange for attackers, purple for chosen cards. The full card is in the Card Picture panel.
+- **Hand** cards are full scans in one centred row as tall as the hand area allows; they overlap
+  rather than shrink. Text overlays only appear when a scan is missing.
+- **Board layout**: the match uses `res/defaults/match_modern.xml` (saved separately as
+  `match_modern.xml` in the user preferences, so the classic layout stays untouched). Both fields
+  and the hand form one open board without captions or panel fills; each player has a rail with
+  name, avatar, life and zone counts, and a gold seam marks where the two sides meet.
+
 Start Forge with `-Dforge.classicui=true` to get the original skin-driven look.
 
 ## Automation server

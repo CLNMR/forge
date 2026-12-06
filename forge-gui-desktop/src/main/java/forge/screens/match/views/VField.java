@@ -69,6 +69,26 @@ import net.miginfocom.swing.MigLayout;
  * <br><br><i>(V at beginning of class name denotes a view class.)</i>
  */
 public class VField implements IVDoc<CField> {
+    /** Faint gold seam across the top of the local player's battlefield, where the two sides meet. */
+    private static final class SeamBorder extends javax.swing.border.AbstractBorder {
+        private static final long serialVersionUID = 1L;
+        @Override
+        public void paintBorder(final java.awt.Component c, final Graphics g, final int x, final int y, final int w, final int h) {
+            final java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            final Color a = forge.toolbox.ModernTheme.ACCENT;
+            g2.setPaint(new java.awt.LinearGradientPaint(x, 0, x + w, 0, new float[] {0f, 0.5f, 1f},
+                    new Color[] {forge.toolbox.ModernTheme.alpha(a, 0), forge.toolbox.ModernTheme.alpha(a, 90), forge.toolbox.ModernTheme.alpha(a, 0)}));
+            g2.fillRect(x, y, w, 1);
+            g2.setPaint(new java.awt.GradientPaint(0, y, new Color(120, 150, 190, 22), 0, y + 60, new Color(120, 150, 190, 0)));
+            g2.fillRect(x, y + 1, w, 60);
+            g2.dispose();
+        }
+        @Override
+        public java.awt.Insets getBorderInsets(final java.awt.Component c) {
+            return new java.awt.Insets(1, 0, 0, 0);
+        }
+    }
+
     private final static int LIFE_CRITICAL = 5;
     private final static int POISON_CRITICAL = 8;
 
@@ -162,6 +182,7 @@ public class VField implements IVDoc<CField> {
 
     // Avatar area
     private final FLabel lblAvatar     = new FLabel.Builder().fontAlign(SwingConstants.CENTER).iconScaleFactor(1.0f).build();
+    private final FLabel lblName       = new FLabel.Builder().fontAlign(SwingConstants.CENTER).build();
     private final FLabel lblLife       = new FLabel.Builder().fontAlign(SwingConstants.CENTER).fontStyle(Font.BOLD).build();
     private final FLabel lblPoison     = new FLabel.Builder().fontAlign(SwingConstants.CENTER).fontStyle(Font.BOLD).icon(FSkin.getImage(FSkinProp.IMG_POISON)).iconInBackground().build();
     private final FLabel lblEnergy     = new FLabel.Builder().fontAlign(SwingConstants.CENTER).fontStyle(Font.BOLD).icon(FSkin.getImage(FSkinProp.IMG_ENERGY)).iconInBackground().build();
@@ -217,7 +238,12 @@ public class VField implements IVDoc<CField> {
         avatarArea.setOpaque(false);
         avatarArea.setBackground(FSkin.getColor(FSkin.Colors.CLR_HOVER));
         avatarArea.setLayout(new MigLayout("insets 0, gap 0"));
-        avatarArea.add(lblAvatar, "w 100%-6px!, h 100%-" + (LIFE_H + 3) + "px!, wrap, gap 3 3 3 0");
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            avatarArea.add(lblName, "w 100%!, h 16px!, wrap");
+            avatarArea.add(lblAvatar, "w 100%-6px!, h 100%-" + (LIFE_H + 22) + "px!, wrap, gap 3 3 3 0");
+        } else {
+            avatarArea.add(lblAvatar, "w 100%-6px!, h 100%-" + (LIFE_H + 3) + "px!, wrap, gap 3 3 3 0");
+        }
         avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
 
         // Player area hover effect
@@ -239,7 +265,17 @@ public class VField implements IVDoc<CField> {
             }
         });
 
-        tabletop.setBorder(new FSkin.MatteSkinBorder(0, 1, 0, 0, FSkin.getColor(FSkin.Colors.CLR_BORDERS)));
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            tabletop.setBorder((javax.swing.border.Border) null);
+            if (!mirror) {
+                scroller.setBorder(new SeamBorder());
+            }
+            lblName.setText(p == null ? "" : p.getName());
+            lblName.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+            lblName.setFont(FSkin.getBoldFont(11));
+        } else {
+            tabletop.setBorder(new FSkin.MatteSkinBorder(0, 1, 0, 0, FSkin.getColor(FSkin.Colors.CLR_BORDERS)));
+        }
         tabletop.setOpaque(false);
 
         scroller.setViewportView(this.tabletop);
@@ -250,6 +286,28 @@ public class VField implements IVDoc<CField> {
     @Override
     public void populate() {
         final JPanel pnl = parentCell.getBody();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // a slim player rail (name, avatar, life, zones) and the phase strip, then the open battlefield
+            pnl.setLayout(new MigLayout("insets 6 6 6 0, gap 0"));
+            final JPanel rail = new JPanel(new MigLayout("insets 6 4 6 4, gap 0, wrap")) {
+                @Override
+                protected void paintComponent(final Graphics g) {
+                    final java.awt.Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
+                    forge.toolbox.ModernTheme.fillRound(g2, forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.SURFACE, 205),
+                            0, 0, getWidth(), getHeight(), 12);
+                    forge.toolbox.ModernTheme.strokeRound(g2, forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.LINE_STRONG, 160),
+                            0.5, 0.5, getWidth() - 1, getHeight() - 1, 12, 1f);
+                    g2.dispose();
+                }
+            };
+            rail.setOpaque(false);
+            rail.add(avatarArea, "w 140px!, h 44%!");
+            rail.add(detailsPanel, "w 140px!, hmin 0, grow, push, gaptop 4");
+            pnl.add(rail, "w 148px!, h 100%!");
+            pnl.add(phaseIndicator, "w 36px!, h 100%!, gapleft 4");
+            pnl.add(scroller, "w 100%-194px!, h 100%!");
+            return;
+        }
         pnl.setLayout(new MigLayout("insets 0, gap 0"));
 
         pnl.add(avatarArea, "w 10%!, h 35%!");
