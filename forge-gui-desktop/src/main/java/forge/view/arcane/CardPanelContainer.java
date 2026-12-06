@@ -119,6 +119,7 @@ public abstract class CardPanelContainer extends SkinnedPanel {
                 }
                 this.buttonsDown[button] = true;
                 mouseDownPanel = getCardPanel(evt.getX(), evt.getY());
+                ModernCardZoom.hide(null);
 
                 if (mouseDownPanel != null && getMouseDragPanel() == null &&
                         (this.buttonsDown[2] || (this.buttonsDown[1] && this.buttonsDown[3]))) {
@@ -244,6 +245,9 @@ public abstract class CardPanelContainer extends SkinnedPanel {
                     hoveredPanel = hitPanel;
                     hoveredPanel.setSelected(true);
                     mouseOver(hitPanel, evt);
+                    if (getMouseDragPanel() == null) {
+                        ModernCardZoom.show(hitPanel, CardPanelContainer.this instanceof HandArea);
+                    }
                 }
 
                 // System.err.format("%d %d over %s%n", evt.getX(), evt.getY(), hitPanel == null ? null : hitPanel.getCard().getName());
@@ -258,6 +262,7 @@ public abstract class CardPanelContainer extends SkinnedPanel {
             return;
         }
         this.hoveredPanel.setSelected(false);
+        ModernCardZoom.hide(this.hoveredPanel);
         this.mouseOut(this.hoveredPanel, evt);
         this.hoveredPanel = null;
     }

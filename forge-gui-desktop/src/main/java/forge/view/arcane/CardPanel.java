@@ -292,8 +292,43 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         return isSelected;
     }
     public final void setSelected(final boolean isSelected0) {
+        final boolean changed = isSelected != isSelected0;
         isSelected = isSelected0;
+        if (changed && ModernTheme.ENABLED) {
+            final float from = hoverT, to = isSelected0 ? 1f : 0f;
+            forge.toolbox.ModernFx.animate(isSelected0 ? 140 : 200, t -> {
+                hoverT = forge.toolbox.ModernFx.lerp(from, to, forge.toolbox.ModernFx.easeOutCubic(t));
+                repaint();
+            }, null);
+        }
         repaint();
+    }
+
+    // ---- modern UI motion state
+    private float hoverT;           // 0..1 hover lift
+    private long arrivedAt;         // when the card entered the battlefield (pop-in)
+    private long hitAt;             // when it last took damage (flash + floating number)
+    private int hitAmount;
+    private int lastDamage = -1;
+    private float attackT;          // 0..1 how far an attacker has stepped forward
+    private boolean attackShown;
+    private static final int ARRIVE_MS = 420, HIT_MS = 1100;
+
+    /** Plays the pop-in when a permanent arrives on the battlefield. */
+    public final void markArrival() {
+        if (!ModernTheme.ENABLED) { return; }
+        arrivedAt = System.currentTimeMillis();
+        forge.toolbox.ModernFx.animate(ARRIVE_MS, t -> repaint(), null);
+    }
+
+    /** Animates tapping and untapping (the classic UI snaps). */
+    public final void animateTap(final boolean tap) {
+        tapped = tap;
+        final double from = tappedAngle, to = tap ? TAPPED_ANGLE : 0;
+        forge.toolbox.ModernFx.animate(230, t -> {
+            tappedAngle = from + (to - from) * forge.toolbox.ModernFx.easeOutCubic(t);
+            repaint();
+        }, () -> { tappedAngle = to; repaint(); });
     }
 
     @Override
@@ -305,6 +340,39 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
             super.validate();
         }
         Graphics2D g2d = (Graphics2D) g;
+        if (ModernTheme.ENABLED && card != null && !isAnimationPanel) {
+            // attackers step forward towards the defender
+            final boolean attacking = card.isAttacking() && getParent() instanceof PlayArea;
+            if (attacking != attackShown) {
+                attackShown = attacking;
+                final float from = attackT, to = attacking ? 1f : 0f;
+                forge.toolbox.ModernFx.animate(260, t -> {
+                    attackT = forge.toolbox.ModernFx.lerp(from, to, forge.toolbox.ModernFx.easeOutBack(t));
+                    repaint();
+                }, null);
+            }
+            if (attackT > 0.001f) {
+                g2d = (Graphics2D) g2d.create();
+                final boolean down = getParent() instanceof PlayArea pa && pa.isMirror();
+                g2d.translate(0, (down ? 1 : -1) * 9 * attackT);
+            }
+            final long now = System.currentTimeMillis();
+            final double arrive = arrivedAt == 0 ? 1 : Math.min(1, (now - arrivedAt) / (double) ARRIVE_MS);
+            if (arrive < 1 || hoverT > 0.001f) {
+                g2d = (Graphics2D) g2d.create();
+                final double e = forge.toolbox.ModernFx.easeOutBack(arrive);
+                final double scale = (arrive < 1 ? 1.14 - 0.14 * e : 1) * (1 + 0.04 * hoverT);
+                final double cx = cardXOffset + cardWidth / 2.0, cy = cardYOffset + cardHeight / 2.0;
+                g2d.translate(0, -4 * hoverT);
+                g2d.translate(cx, cy);
+                g2d.scale(scale, scale);
+                g2d.translate(-cx, -cy);
+                if (arrive < 1) {
+                    g2d.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
+                            (float) Math.min(1, arrive * 1.8)));
+                }
+            }
+        }
         if (getTappedAngle() > 0) {
             g2d = (Graphics2D) g2d.create();
             final float edgeOffset = cardWidth / 2f;
@@ -321,6 +389,17 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
 
     private void paintTileBase(final Graphics2D g2d) {
         final int x = cardXOffset, y = cardYOffset, w = cardWidth, h = cardHeight;
+        if (hoverT > 0.01f) {
+            for (int i = 3; i >= 1; i--) {
+                g2d.setColor(new Color(0, 0, 0, Math.round(30 * hoverT)));
+                g2d.fill(ModernCardTile.shape(x - i, y + 4 + i * 2, w + i * 2, h));
+            }
+        }
+        if (matchUI.isActionable(getCard()) && !isSelected && !matchUI.isSelectable(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.alpha(ModernCardTile.GLOW_PLAYABLE_CYAN,
+                    (int) (110 + 145 * forge.toolbox.ModernFx.pulse())), 3);
+            forge.toolbox.ModernFx.keepRepainting(this, () -> matchUI.isActionable(getCard()));
+        }
         if (isPreferenceEnabled(FPref.UI_SHOW_AUTOTAP_PREVIEW) && matchUI.getActionableStrength(getCard()) >= 2) {
             ModernCardTile.glow(g2d, x, y, w, h, new Color(0xF5D547), 3);
         }
@@ -332,8 +411,6 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
             ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.ACCENT, 3);
         } else if (card.isAttacking()) {
             ModernCardTile.glow(g2d, x, y, w, h, ModernCardTile.GLOW_ATTACK, 3);
-        } else if (isPreferenceEnabled(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS) && matchUI.isActionable(getCard())) {
-            ModernCardTile.glow(g2d, x, y, w, h, parseActionableHighlightColor(), 2);
         } else if (zoneBannerColor != null) {
             ModernCardTile.glow(g2d, x, y, w, h, zoneBannerColor, 1);
         }
@@ -346,6 +423,11 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
     private void paintModernCardBase(final Graphics2D g2d) {
         final int x = cardXOffset, y = cardYOffset, w = cardWidth, h = cardHeight;
         final int corner = Math.max(6, Math.round(w * 0.09f));
+        if (matchUI.isActionable(getCard()) && !isSelected && !matchUI.isSelectable(getCard())) {
+            ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.alpha(ModernCardTile.GLOW_PLAYABLE_CYAN,
+                    (int) (150 + 105 * forge.toolbox.ModernFx.pulse())), 4);
+            forge.toolbox.ModernFx.keepRepainting(this, () -> matchUI.isActionable(getCard()));
+        }
         if (isPreferenceEnabled(FPref.UI_SHOW_AUTOTAP_PREVIEW) && matchUI.getActionableStrength(getCard()) >= 2) {
             ModernCardTile.glow(g2d, x, y, w, h, new Color(0xF5D547), 3);
         }
@@ -357,8 +439,6 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
             ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.ACCENT, 3);
         } else if (hasFlash && matchUI.mayView(getCard())) {
             ModernCardTile.glow(g2d, x, y, w, h, new Color(0x45D0E6), 2);
-        } else if (isPreferenceEnabled(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS) && matchUI.isActionable(getCard())) {
-            ModernCardTile.glow(g2d, x, y, w, h, parseActionableHighlightColor(), 2);
         } else if (zoneBannerColor != null) {
             ModernCardTile.glow(g2d, x, y, w, h, zoneBannerColor, 1);
         }
@@ -589,6 +669,10 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         }
         if (matchUI.isSelecting() && !matchUI.isSelectable(getCard())) {
             ModernCardTile.dim(g2d, x, y, w, h, 0.6f);
+        }
+        final long sinceHit = System.currentTimeMillis() - hitAt;
+        if (hitAt > 0 && sinceHit < HIT_MS) {
+            ModernCardTile.paintHit(g2d, x, y, w, h, sinceHit / (float) HIT_MS, hitAmount);
         }
     }
 
@@ -1165,6 +1249,12 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
                 }
             }
         final int damage = card.getDamage();
+        if (ModernTheme.ENABLED && lastDamage >= 0 && damage > lastDamage) {
+            hitAt = System.currentTimeMillis();
+            hitAmount = damage - lastDamage;
+            forge.toolbox.ModernFx.animate(HIT_MS, t -> repaint(), null);
+        }
+        lastDamage = damage;
         damageText.setText(damage > 0 ? "\u00BB " + damage + " \u00AB" : "");
 
         // Card Id overlay

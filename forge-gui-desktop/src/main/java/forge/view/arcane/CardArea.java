@@ -48,7 +48,7 @@ import forge.view.arcane.util.CardPanelMouseListener;
 public class CardArea extends CardPanelContainer implements CardPanelMouseListener {
     private static final long serialVersionUID = -5836122075999621592L;
 
-    public static final int GUTTER_Y = 5;
+    public static final int GUTTER_Y = forge.toolbox.ModernTheme.ENABLED ? 8 : 5;
     public static final int GUTTER_X = 5;
     private static final float HORIZ_CARD_SPACING_X = 0.04f;
     private static final float HORIZ_CARD_SPACING_Y = 0.06f;

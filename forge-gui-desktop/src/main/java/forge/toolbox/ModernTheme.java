@@ -238,20 +238,61 @@ public final class ModernTheme {
 
     /** Battlefield backdrop: a quiet radial light in the middle fading to near black, with a faint seam between the two sides. */
     public static java.awt.image.BufferedImage matchBackground() {
+        // An arena floor under the board (the left ~76% of the window): a lit centre, two faint
+        // gold rings like the edge of a duelling circle, soft rays from above and a deep vignette.
         final int w = 1920;
         final int h = 1080;
+        final float cx = w * 0.38f, cy = h * 0.5f;
         final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
         final Graphics2D g = smooth(img.createGraphics());
-        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(w / 2.0, h / 2.0), w * 0.62f,
-                new float[] {0f, 0.55f, 1f}, new Color[] {new Color(0x1B2533), new Color(0x121922), new Color(0x080B10)}));
+        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Float(cx, cy), w * 0.7f,
+                new float[] {0f, 0.35f, 0.7f, 1f},
+                new Color[] {new Color(0x22324A), new Color(0x172334), new Color(0x0D141E), new Color(0x06090D)}));
         g.fillRect(0, 0, w, h);
-        // (the seam between the two battlefields is drawn by the local player's field itself)
+        // warm light pooled in the middle
+        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Float(cx, cy), h * 0.55f,
+                new float[] {0f, 1f}, new Color[] {new Color(232, 176, 75, 30), new Color(232, 176, 75, 0)}));
+        g.fillRect(0, 0, w, h);
+        // rays from above
+        for (int i = 0; i < 7; i++) {
+            final float x0 = cx - 520 + i * 170;
+            final java.awt.geom.Path2D ray = new java.awt.geom.Path2D.Float();
+            ray.moveTo(x0 - 30, 0);
+            ray.lineTo(x0 + 30, 0);
+            ray.lineTo(x0 + 150 + i * 12, h);
+            ray.lineTo(x0 + 40 + i * 12, h);
+            ray.closePath();
+            g.setPaint(new java.awt.GradientPaint(0, 0, new Color(170, 200, 255, 9), 0, h * 0.75f, new Color(170, 200, 255, 0)));
+            g.fill(ray);
+        }
+        // duelling circle
+        g.setStroke(new java.awt.BasicStroke(2.2f));
+        g.setColor(alpha(ACCENT, 40));
+        g.draw(new java.awt.geom.Ellipse2D.Float(cx - w * 0.33f, cy - h * 0.36f, w * 0.66f, h * 0.72f));
+        g.setStroke(new java.awt.BasicStroke(1.2f));
+        g.setColor(alpha(ACCENT, 22));
+        g.draw(new java.awt.geom.Ellipse2D.Float(cx - w * 0.27f, cy - h * 0.28f, w * 0.54f, h * 0.56f));
+        g.setColor(alpha(ACCENT, 14));
+        g.draw(new java.awt.geom.Ellipse2D.Float(cx - w * 0.4f, cy - h * 0.45f, w * 0.8f, h * 0.9f));
+        // small rune ticks around the inner ring
+        g.setColor(alpha(ACCENT, 34));
+        for (int i = 0; i < 48; i++) {
+            final double a = Math.PI * 2 * i / 48;
+            final double rx = w * 0.27, ry = h * 0.28;
+            final double x1 = cx + Math.cos(a) * rx, y1 = cy + Math.sin(a) * ry;
+            final double x2 = cx + Math.cos(a) * (rx + (i % 4 == 0 ? 16 : 8)), y2 = cy + Math.sin(a) * (ry + (i % 4 == 0 ? 10 : 5));
+            g.draw(new java.awt.geom.Line2D.Double(x1, y1, x2, y2));
+        }
+        // vignette
+        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Float(cx, cy), w * 0.62f,
+                new float[] {0.55f, 1f}, new Color[] {new Color(0, 0, 0, 0), new Color(0, 0, 0, 150)}));
+        g.fillRect(0, 0, w, h);
         // fine grain so large flat areas don't band
         final java.util.Random rnd = new java.util.Random(7);
-        for (int i = 0; i < 60000; i++) {
+        for (int i = 0; i < 70000; i++) {
             final int x = rnd.nextInt(w);
             final int y = rnd.nextInt(h);
-            g.setColor(rnd.nextBoolean() ? new Color(255, 255, 255, 5) : new Color(0, 0, 0, 10));
+            g.setColor(rnd.nextBoolean() ? new Color(255, 255, 255, 6) : new Color(0, 0, 0, 12));
             g.fillRect(x, y, 1, 1);
         }
         g.dispose();

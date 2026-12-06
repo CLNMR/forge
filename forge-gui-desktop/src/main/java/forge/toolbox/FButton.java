@@ -233,6 +233,17 @@ public class FButton extends SkinnedButton implements ILocalRepaint, IButton {
         repaintSelf();
     }
 
+    private boolean attention = false;
+
+    /** Modern UI: a primary button that is waiting for the player breathes and catches a light sweep. */
+    public void setAttention(final boolean b0) {
+        this.attention = b0;
+        if (b0) {
+            ModernFx.keepRepainting(this, () -> attention && isEnabled());
+        }
+        repaintSelf();
+    }
+
     public boolean isPrimary() {
         return primary;
     }
@@ -249,6 +260,23 @@ public class FButton extends SkinnedButton implements ILocalRepaint, IButton {
                     : pressedNow() ? ModernTheme.State.PRESSED
                     : hovered ? ModernTheme.State.HOVER : ModernTheme.State.NORMAL;
             ModernTheme.paintButton(g, getWidth(), getHeight(), st, primary, isFocusOwner());
+            if (attention && primary && isEnabled()) {
+                ModernFx.keepRepainting(this, () -> attention && isEnabled());
+                final Graphics2D g2 = ModernTheme.smooth(g.create());
+                final java.awt.geom.RoundRectangle2D rr = new java.awt.geom.RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.clip(rr);
+                g2.setColor(new java.awt.Color(255, 255, 255, (int) (10 + 34 * ModernFx.pulse())));
+                g2.fill(rr);
+                // a light sweep every 2.6 s
+                final double cycle = (System.nanoTime() / 1e6 % 2600) / 2600.0;
+                if (cycle < 0.35) {
+                    final float sx = (float) (-60 + (getWidth() + 120) * (cycle / 0.35));
+                    g2.setPaint(new java.awt.LinearGradientPaint(sx - 40, 0, sx + 40, getHeight(), new float[] {0f, 0.5f, 1f},
+                            new java.awt.Color[] {new java.awt.Color(255, 255, 255, 0), new java.awt.Color(255, 255, 255, 90), new java.awt.Color(255, 255, 255, 0)}));
+                    g2.fillRect(0, 0, getWidth(), getHeight());
+                }
+                g2.dispose();
+            }
             if (getIcon() == null && getText() != null && !getText().isEmpty()) {
                 final Graphics2D g2 = ModernTheme.smooth(g.create());
                 ModernTheme.drawCentered(g2, getText(), getFont(), ModernTheme.buttonText(st, primary), getWidth(), getHeight() + (st == ModernTheme.State.PRESSED ? 2 : 0));

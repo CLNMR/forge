@@ -105,6 +105,7 @@ public class VPrompt implements IVDoc<CPrompt> {
 
         if (forge.toolbox.ModernTheme.ENABLED) {
             btnOK.setPrimary(true);
+            btnOK.setAttention(true);
         }
         btnAffectedCards.setVisible(false);
         btnAffectedCards.addActionListener(e -> {

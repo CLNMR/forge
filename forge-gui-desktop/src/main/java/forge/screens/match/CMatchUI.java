@@ -986,6 +986,35 @@ public final class CMatchUI
         SDisplayUtil.showTab(nextField);
         cPrompt.updateText();
         repaintCardOverlays();
+        if (forge.toolbox.ModernTheme.ENABLED && nextField != null) {
+            showTurnBanner(player);
+        }
+    }
+
+    /** Modern UI: announce the new turn across the board. */
+    private void showTurnBanner(final PlayerView player) {
+        final List<VField> fields = getFieldViews();
+        if (fields == null || fields.isEmpty() || fields.get(0).getParentCell() == null) {
+            return;
+        }
+        final javax.swing.JComponent anchor = (javax.swing.JComponent) fields.get(0).getParentCell().getParent();
+        if (anchor == null || !anchor.isShowing()) {
+            return;
+        }
+        java.awt.Rectangle board = null;
+        for (final VField f : fields) {
+            final forge.gui.framework.DragCell c = f.getParentCell();
+            if (c == null || !c.isShowing()) { continue; }
+            final java.awt.Rectangle r = javax.swing.SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), anchor);
+            board = board == null ? r : board.union(r);
+        }
+        if (board == null) {
+            return;
+        }
+        final boolean mine = getLocalPlayers().contains(player);
+        final String title = mine ? "Your turn" : player.getName() + "\u2019s turn";
+        final int turn = getGameView() == null ? 0 : getGameView().getTurn();
+        ModernTurnBanner.show(anchor, board, title, turn > 0 ? forge.util.Localizer.getInstance().getMessage("lblTurn") + " " + turn : "", mine);
     }
 
     @Override

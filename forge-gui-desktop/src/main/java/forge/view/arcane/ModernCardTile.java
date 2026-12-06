@@ -71,6 +71,8 @@ final class ModernCardTile {
     static final Color GLOW_ATTACK = new Color(0xFF6A3D);
     static final Color GLOW_CHOSEN = new Color(0xC36BFF);
     static final Color GLOW_PLAYABLE = new Color(0x4C8DFF);
+    /** Cards you can play right now breathe in this cyan. */
+    static final Color GLOW_PLAYABLE_CYAN = new Color(0x38C8FF);
     static final Color BUFF = new Color(0x5BD38A);
     static final Color DEBUFF = new Color(0xFF6B61);
 
@@ -191,9 +193,10 @@ final class ModernCardTile {
     /** Outer glow ring used for hover, selection, attack and the like. */
     static void glow(final Graphics2D g, final int x, final int y, final int w, final int h, final Color c, final int strength) {
         final float r = Math.max(5f, w * 0.075f);
+        final float k = c.getAlpha() / 255f;
         for (int i = strength; i >= 1; i--) {
             final int a = Math.min(255, 40 + (strength - i) * 50);
-            g.setColor(ModernTheme.alpha(c, i == 1 ? 235 : a / 2));
+            g.setColor(ModernTheme.alpha(c, Math.round(k * (i == 1 ? 235 : a / 2))));
             final float o = i * 1.6f;
             g.fill(new RoundRectangle2D.Float(x - o, y - o, w + o * 2, h + o * 2, (r + o) * 2, (r + o) * 2));
         }
@@ -566,6 +569,27 @@ final class ModernCardTile {
         g.draw(new Line2D.Float(cx + a, cy, cx + b, cy));
         g.fill(new Ellipse2D.Float(cx - 2.5f, cy - 2.5f, 5, 5));
         g.setStroke(new BasicStroke(1f));
+    }
+
+    /** Damage taken: a red flash over the art and the amount floating up and fading. */
+    static void paintHit(final Graphics2D g, final int x, final int y, final int w, final int h, final float t, final int amount) {
+        final float flash = Math.max(0f, 1f - t * 2.2f);
+        if (flash > 0) {
+            g.setColor(new Color(1f, 0.15f, 0.1f, 0.55f * flash));
+            g.fill(shape(x, y, w, h));
+        }
+        final float a = t < 0.7f ? 1f : Math.max(0f, 1f - (t - 0.7f) / 0.3f);
+        final String text = "-" + amount;
+        final Font f = ModernTheme.boldFont().deriveFont(Math.max(16f, w * 0.26f));
+        g.setFont(f);
+        final FontMetrics fm = g.getFontMetrics();
+        final float rise = (float) forge.toolbox.ModernFx.easeOutCubic(Math.min(1f, t * 1.4f)) * h * 0.28f;
+        final int tx = x + (w - fm.stringWidth(text)) / 2;
+        final int ty = Math.round(y + h * 0.55f - rise);
+        g.setColor(new Color(0f, 0f, 0f, 0.6f * a));
+        g.drawString(text, tx + 1, ty + 2);
+        g.setColor(new Color(1f, 0.35f, 0.3f, a));
+        g.drawString(text, tx, ty);
     }
 
     static void dim(final Graphics2D g, final int x, final int y, final int w, final int h, final float alpha) {

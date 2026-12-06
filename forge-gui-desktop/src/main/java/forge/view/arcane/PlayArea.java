@@ -58,8 +58,8 @@ import forge.view.arcane.util.CardPanelMouseListener;
 public class PlayArea extends CardPanelContainer implements CardPanelMouseListener {
     private static final long serialVersionUID = 8333013579724492513L;
 
-    private static final int GUTTER_Y = 5;
-    private static final int GUTTER_X = 5;
+    private static final int GUTTER_Y = forge.toolbox.ModernTheme.ENABLED ? 14 : 5; // room for hover lift, attack step and glows
+    private static final int GUTTER_X = forge.toolbox.ModernTheme.ENABLED ? 12 : 5;
     static final float EXTRA_CARD_SPACING_X = 0.04f;
     private static final float CARD_SPACING_Y = 0.06f;
     private static final float STACK_SPACING_X = 0.12f;
@@ -72,6 +72,11 @@ public class PlayArea extends CardPanelContainer implements CardPanelMouseListen
     private int maxStackDepth = 4;
 
     private final boolean mirror;
+
+    /** True for the opponent's side (the board is drawn from the top down). */
+    public boolean isMirror() {
+        return mirror;
+    }
 
     // Cards visually split from their group. Split and non-split cards
     // can't share a stack. doUpdateCard removes entries on tapped state
@@ -1026,6 +1031,7 @@ public class PlayArea extends CardPanelContainer implements CardPanelMouseListen
                     scrollRectToVisible(new Rectangle(toPanel.getCardX(), toPanel.getCardY(), toPanel.getCardWidth(), toPanel.getCardHeight()));
                 }
                 Animation.moveCard(toPanel);
+                toPanel.markArrival();
             }
         }
         repaint();
@@ -1047,7 +1053,17 @@ public class PlayArea extends CardPanelContainer implements CardPanelMouseListen
         if (tappedStateChanged) {
             splitCardIds.remove(card.getId());
         }
-        if (card.isTapped()) {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // animate a change of state on a card already on screen; set new cards directly
+            if (tappedStateChanged) {
+                if (toPanel.isShowing() && toPanel.isDisplayEnabled()) {
+                    toPanel.animateTap(card.isTapped());
+                } else {
+                    toPanel.setTapped(card.isTapped());
+                    toPanel.setTappedAngle(card.isTapped() ? forge.view.arcane.CardPanel.TAPPED_ANGLE : 0);
+                }
+            }
+        } else if (card.isTapped()) {
             toPanel.setTapped(true);
             toPanel.setTappedAngle(forge.view.arcane.CardPanel.TAPPED_ANGLE);
         } else {

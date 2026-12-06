@@ -79,8 +79,8 @@ public class VField implements IVDoc<CField> {
             g2.setPaint(new java.awt.LinearGradientPaint(x, 0, x + w, 0, new float[] {0f, 0.5f, 1f},
                     new Color[] {forge.toolbox.ModernTheme.alpha(a, 0), forge.toolbox.ModernTheme.alpha(a, 90), forge.toolbox.ModernTheme.alpha(a, 0)}));
             g2.fillRect(x, y, w, 1);
-            g2.setPaint(new java.awt.GradientPaint(0, y, new Color(120, 150, 190, 22), 0, y + 60, new Color(120, 150, 190, 0)));
-            g2.fillRect(x, y + 1, w, 60);
+            g2.setPaint(new java.awt.GradientPaint(0, y, new Color(120, 150, 190, 9), 0, y + 40, new Color(120, 150, 190, 0)));
+            g2.fillRect(x, y + 1, w, 40);
             g2.dispose();
         }
         @Override
@@ -169,6 +169,16 @@ public class VField implements IVDoc<CField> {
                 : selectable ? forge.toolbox.ModernTheme.ACCENT
                 : avatarHover ? forge.toolbox.ModernTheme.TEXT
                 : myTurn ? forge.toolbox.ModernTheme.ACCENT_LO : forge.toolbox.ModernTheme.LINE_STRONG;
+        final long sinceLife = System.currentTimeMillis() - lifeChangedAt;
+        final float lifeT = lifeChangedAt == 0 ? 1f : Math.min(1f, sinceLife / (float) LIFE_ANIM_MS);
+        if (lifeT < 1f) {
+            final Color flash = lifeDelta < 0 ? forge.toolbox.ModernTheme.DANGER : forge.toolbox.ModernTheme.SUCCESS;
+            final float k = Math.max(0f, 1f - lifeT * 1.6f);
+            for (int i = 6; i >= 1; i--) {
+                g.setColor(forge.toolbox.ModernTheme.alpha(flash, Math.round(k * 30 * (7 - i) / 2f)));
+                g.fill(new java.awt.geom.Ellipse2D.Float(x - i * 2f, y - i * 2f, d + i * 4f, d + i * 4f));
+            }
+        }
         if (highlighted || selectable) {
             for (int i = 4; i >= 1; i--) {
                 g.setColor(forge.toolbox.ModernTheme.alpha(ring, 22 * (5 - i)));
@@ -200,9 +210,10 @@ public class VField implements IVDoc<CField> {
         // life badge across the bottom of the portrait
         final int life = player.getLife();
         final String lifeText = String.valueOf(life);
-        g.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(17f));
+        final float pop = lifeT < 1f ? (float) (1 + 0.25 * Math.sin(Math.PI * Math.min(1f, lifeT * 3f))) : 1f;
+        g.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(17f * pop));
         java.awt.FontMetrics fm = g.getFontMetrics();
-        final int bh = 24, bw = Math.max(44, fm.stringWidth(lifeText) + 22);
+        final int bh = Math.round(24 * pop), bw = Math.max(Math.round(44 * pop), fm.stringWidth(lifeText) + 22);
         final int bx = cx - bw / 2, by = h - bh - 1;
         g.setColor(new Color(0, 0, 0, 120));
         g.fill(new java.awt.geom.RoundRectangle2D.Float(bx, by + 1.5f, bw, bh, bh, bh));
@@ -213,6 +224,22 @@ public class VField implements IVDoc<CField> {
         g.draw(new java.awt.geom.RoundRectangle2D.Float(bx + 0.5f, by + 0.5f, bw - 1, bh - 1, bh, bh));
         g.setColor(life <= LIFE_CRITICAL ? forge.toolbox.ModernTheme.DANGER : forge.toolbox.ModernTheme.TEXT);
         g.drawString(lifeText, cx - fm.stringWidth(lifeText) / 2, by + (bh - fm.getHeight()) / 2 + fm.getAscent());
+
+        // the change floats up from the badge and fades
+        if (lifeT < 1f && lifeDelta != 0) {
+            final String dt = (lifeDelta > 0 ? "+" : "\u2212") + Math.abs(lifeDelta);
+            g.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(20f));
+            final java.awt.FontMetrics dfm = g.getFontMetrics();
+            final float rise = (float) forge.toolbox.ModernFx.easeOutCubic(Math.min(1f, lifeT * 1.3f)) * 44f;
+            final float fade = lifeT < 0.65f ? 1f : Math.max(0f, 1f - (lifeT - 0.65f) / 0.35f);
+            final int tx = cx + bw / 2 + 8;
+            final int ty = Math.round(by + bh - 2 - rise);
+            g.setColor(new Color(0f, 0f, 0f, 0.6f * fade));
+            g.drawString(dt, tx + 1, ty + 2);
+            final Color dc = lifeDelta < 0 ? new Color(0xFF6B61) : new Color(0x5BD38A);
+            g.setColor(new Color(dc.getRed() / 255f, dc.getGreen() / 255f, dc.getBlue() / 255f, fade));
+            g.drawString(dt, tx, ty);
+        }
 
         // name to the left of the portrait
         g.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(12.5f));
@@ -641,9 +668,22 @@ public class VField implements IVDoc<CField> {
         avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
     }
 
+    private int lastLife = Integer.MIN_VALUE;
+    private long lifeChangedAt;
+    private int lifeDelta;
+    private static final int LIFE_ANIM_MS = 1400;
+
     public void updateDetails() {
         // Update life total
         final int life = player.getLife();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            if (lastLife != Integer.MIN_VALUE && life != lastLife) {
+                lifeDelta = life - lastLife;
+                lifeChangedAt = System.currentTimeMillis();
+                forge.toolbox.ModernFx.animate(LIFE_ANIM_MS, t -> avatarArea.repaint(), null);
+            }
+            lastLife = life;
+        }
         lblLife.setText(String.valueOf(life));
         if (life > LIFE_CRITICAL) {
             lblLife.setForeground(FSkin.getColor(FSkin.Colors.CLR_TEXT));

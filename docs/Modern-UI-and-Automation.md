@@ -24,6 +24,22 @@ and combo boxes, gold Start and OK buttons, thin scrollbars, taller list and tab
 panel tabs in every docked layout, the phase strip, life totals, the dock, the prompt, stack
 entries, dialogs, menus, tooltips and the end-of-game card.
 
+### Motion
+
+`toolbox/ModernFx.java` is a small animation engine: one 60 fps Swing timer runs tweens and keeps
+pulsing components repainting, and stops when nothing moves.
+
+- Hover: battlefield tiles lift with a shadow; hand cards rise into a large readable preview and
+  permanents open the full card beside them (`view/arcane/ModernCardZoom.java`).
+- Playable cards and activatable permanents breathe in cyan (needs *Show actionable highlights*
+  in Preferences, which feeds Forge's list of playable cards).
+- Permanents pop in when they arrive, tapping and untapping turn smoothly, attackers step
+  towards the defender, damage flashes red with a floating number, life changes float off the
+  portrait with a green or red flash, and each new turn is announced with a banner across the
+  board (`screens/match/ModernTurnBanner.java`).
+- The OK button breathes and catches a light sweep while it waits for you; the board sits on a
+  lit floor with a faint duelling circle.
+
 ### Battlefield
 
 - Permanents are drawn as **art tiles** (`view/arcane/ModernCardTile.java`): the illustration cropped
