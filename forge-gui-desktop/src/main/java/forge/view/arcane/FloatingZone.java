@@ -19,6 +19,7 @@ package forge.view.arcane;
 
 import java.awt.Color;
 import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -64,6 +65,8 @@ import forge.toolbox.FMouseAdapter;
 import forge.toolbox.FScrollPane;
 import forge.toolbox.FSkin;
 import forge.toolbox.FTextField;
+import forge.toolbox.ModernTheme;
+import forge.Singletons;
 import forge.toolbox.MouseTriggerEvent;
 import forge.toolbox.special.PlayerDetailsPanel;
 import forge.util.Localizer;
@@ -559,6 +562,10 @@ public class FloatingZone extends FloatingCardArea {
         }
         Iterable<CardView> safe = getMatchUI().isNetGame() ? zoneCards.threadSafeIterable() : zoneCards;
         cardList = new FCollection<>(safe);
+        if (ModernTheme.ENABLED && cardList.anyMatch(c -> getMatchUI().isSelectable(c))) {
+            // During a choice, face-down cards you can neither see nor pick (the rest of a library) are clutter.
+            cardList.removeIf(c -> !getMatchUI().mayView(c) && !getMatchUI().isSelectable(c));
+        }
         if (sortedByName) {
             cardList.sort(comp);
         } else if (zone == ZoneType.Flashback) {
@@ -675,7 +682,43 @@ public class FloatingZone extends FloatingCardArea {
         }
         hotkeyHintBase.setVisible(show);
         hotkeyHintMin.setVisible(show && getMatchUI().getSelectionMin() > 1);
+        fitWindowToChoice(show);
         window.revalidate();
+    }
+
+    /** The window's own bounds while it is enlarged for a choice, to go back to afterwards. */
+    private Rectangle boundsBeforeChoice;
+
+    /**
+     * Modern UI: while the player picks from this zone, show the cards large, side by side and centred over the
+     * board, so each one can be read and the ones that can be picked stand out. Back to the normal size afterwards.
+     */
+    private void fitWindowToChoice(final boolean choosing) {
+        if (!ModernTheme.ENABLED) { return; }
+        if (!choosing) {
+            if (boundsBeforeChoice != null) {
+                window.setBounds(boundsBeforeChoice);
+                boundsBeforeChoice = null;
+            }
+            return;
+        }
+        if (boundsBeforeChoice != null || !window.isVisible()) { return; }
+        final int n = Math.max(1, getCardPanels().size());
+        final java.awt.Frame main = Singletons.getView().getFrame();
+        final int cardW = 168, cardH = Math.round(cardW * CardPanel.ASPECT_RATIO);
+        final int cols = Math.min(n, Math.max(1, (main.getWidth() * 8 / 10 - 40) / (cardW + 18)));
+        final int rows = (int) Math.ceil(n / (double) cols);
+        final int w = Math.max(420, cols * (cardW + 18) + 60);
+        final int h = Math.min(main.getHeight() * 9 / 10, Math.max(580, rows * (cardH + 24) + 190));
+        boundsBeforeChoice = window.getBounds();
+        window.setBounds(main.getX() + (main.getWidth() - w) / 2, main.getY() + (main.getHeight() - h) / 2, w, h);
+    }
+
+    @Override
+    protected Rectangle takeNormalBounds() {
+        final Rectangle r = boundsBeforeChoice;
+        boundsBeforeChoice = null;
+        return r;
     }
 
     private void toggleSorted() {

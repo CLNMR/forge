@@ -18,6 +18,7 @@
 package forge.gamemodes.match.input;
 
 import forge.game.card.Card;
+import forge.game.card.CardLists;
 import forge.game.card.CardView;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
@@ -72,7 +73,11 @@ public class InputBlock extends InputSyncronizedBase {
     protected final void showMessage() {
         // could add "Reset Blockers" button
         Localizer localizer = Localizer.getInstance();
-        getController().getGui().updateButtons(getOwner(), true, false, true);
+        // Say what OK does, so passing on the block is never a misread "OK".
+        final int blocking = combat == null ? 0 : CardLists.filterControlledBy(combat.getAllBlockers(), defender).size();
+        final String okLabel = blocking == 0 ? localizer.getMessage("lblContinueWithoutBlocking")
+                : localizer.getMessage("lblBlockWithN", blocking);
+        getController().getGui().updateButtons(getOwner(), okLabel, localizer.getMessage("lblCancel"), true, false, true);
 
         if (currentAttacker == null) {
             showMessage(localizer.getMessage("lblSelectBlockTarget"));

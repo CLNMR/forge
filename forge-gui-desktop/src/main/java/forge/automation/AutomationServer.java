@@ -562,6 +562,12 @@ public final class AutomationServer {
     }
 
     private static java.lang.ref.WeakReference<Component> lastHovered;
+    private static volatile long lastHoverAt;
+
+    /** True for a few seconds after a scripted hover, while the app may sit in the background. */
+    public static boolean isDrivingHover() {
+        return System.currentTimeMillis() - lastHoverAt < 8000;
+    }
 
     /** Card panels on screen: name, zone, and the centre of the card (as drawn, also when tapped) in window coordinates. */
     private static String listCards(final Map<String, String> q) {
@@ -617,6 +623,7 @@ public final class AutomationServer {
                 prev.dispatchEvent(new MouseEvent(prev, MouseEvent.MOUSE_EXITED, now, 0, -1, -1, 0, false));
             }
             lastHovered = new java.lang.ref.WeakReference<>(c);
+            lastHoverAt = System.currentTimeMillis();
             c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_ENTERED, now, 0, cp.x, cp.y, 0, false));
             c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_MOVED, now, 0, cp.x, cp.y, 0, false));
             return "hovering " + describe(c);

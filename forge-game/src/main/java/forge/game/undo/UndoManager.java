@@ -20,7 +20,10 @@ public final class UndoManager {
     /** OFF: nothing is recorded (no cost). SINGLE_STEP: one undo, then act again. FREE: chain back until a barrier. */
     public enum Mode { OFF, SINGLE_STEP, FREE }
     public static final boolean OWN_TURN_ONLY = false;
-    private record Entry(GameMemento memento, int logSize) {}
+    /** replay: the entry was taken at the start of a declare attackers/blockers step, before the declaration. */
+    private record Entry(GameMemento memento, int logSize, boolean replay) {}
+    /** Set by {@link #undo} when it went back to the start of a declare step: the phase handler must run it again. */
+    private boolean replayPending;
 
     private final Deque<Entry> stack = new ArrayDeque<>();   // newest first
     private long randomMark = MyRandom.callCount();
@@ -159,6 +162,28 @@ public final class UndoManager {
 
     /** Game thread, right before {@code who} (a human, local or remote) is shown a priority prompt. */
     public void checkpoint(Game game, Player who) {
+        checkpoint(game, who, false);
+    }
+
+    /**
+     * Game thread, at the start of a declare attackers or blockers step in which {@code who}, whose actions are
+     * recorded, declares. Undoing back to this point asks the phase handler to run the step again, so a misclicked
+     * attack or block can be declared anew.
+     */
+    public void checkpointDeclaration(Game game, Player who) {
+        synchronized (this) {
+            if (owner != who) { return; }   // only the recorded player's own declarations
+        }
+        checkpoint(game, who, true);
+    }
+
+    /** True if {@code p} is the player whose actions are recorded right now (not merely "nobody yet"). */
+    public synchronized boolean isRecording(Player p) { return owner == p && mode != Mode.OFF; }
+
+    /** Game thread: whether the last undo went back to the start of a declare step, which must now run again. */
+    public synchronized boolean consumeReplay() { boolean r = replayPending; replayPending = false; return r; }
+
+    private void checkpoint(Game game, Player who, boolean replay) {
         synchronized (this) {
             requested = false;
             if (resetRecorder) { resetRecorder = false; recorder.reset(); }
@@ -204,7 +229,7 @@ public final class UndoManager {
         try {
             final GameMemento m = recorder.capture(game);   // slow part, no lock held
             lastObjects = m.objectCount();
-            entry = new Entry(m, game.getGameLog().size());
+            entry = new Entry(m, game.getGameLog().size(), replay);
             lowMemorySkips = 0;
         } catch (final OutOfMemoryError ex) {
             dropHistory("Low memory");
@@ -340,6 +365,7 @@ public final class UndoManager {
         game.fireEvent(new GameEventSnapshotRestored(false));
         randomMark = MyRandom.callCount();
         justRestored = true;
+        synchronized (this) { replayPending = target.replay(); }
         return true;
     }
 

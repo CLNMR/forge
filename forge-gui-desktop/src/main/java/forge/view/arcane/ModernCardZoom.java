@@ -144,7 +144,10 @@ public final class ModernCardZoom extends JComponent {
             y = Math.max(8, Math.min(H - zh - 8, y));
             to = new Rectangle(x, y, zw, zh);
         } else {
-            final int zh = Math.max(300, Math.min(440, Math.round(H * 0.46f)));
+            // In a separate window (a card choice) the preview fills that window's height instead.
+            final boolean ownWindow = SwingUtilities.getWindowAncestor(lp) != forge.Singletons.getView().getFrame();
+            final int zh = ownWindow ? Math.max(260, Math.min(480, H - 24))
+                    : Math.max(300, Math.min(440, Math.round(H * 0.46f)));
             final int zw = Math.round(zh / CardPanel.ASPECT_RATIO);
             final int gap = 16;
             int x = from.x + from.width + gap;
@@ -163,7 +166,11 @@ public final class ModernCardZoom extends JComponent {
         ModernFx.keepRepainting(this, () -> {
             if (source != null && !closing) {
                 final java.awt.Window active = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
-                if (!source.isShowing() || !stillHovered.getAsBoolean() || active != SwingUtilities.getWindowAncestor(this)) {
+                final java.awt.Window own = SwingUtilities.getWindowAncestor(this);
+                // A choice window need not have focus while the main window does; anything else in front hides it.
+                final boolean frontOk = active == own || (active != null && active == forge.Singletons.getView().getFrame())
+                        || (active == null && forge.automation.AutomationServer.isDrivingHover());
+                if (!source.isShowing() || !stillHovered.getAsBoolean() || !frontOk) {
                     hide(null);
                 }
             }

@@ -213,6 +213,31 @@ public final class ModernTheme {
 
     /** Paints text centred in the box with a soft ellipsis when it does not fit. */
     public static void drawCentered(final Graphics2D g, final String text, final Font f, final Color c, final int w, final int h) {
+        final int avail = w - 8;
+        // Long labels ("Continue without attacking"): first a slightly smaller font, then two lines.
+        if (g.getFontMetrics(f).stringWidth(text) > avail) {
+            final Font smaller = f.deriveFont(Math.max(10f, f.getSize2D() * 0.86f));
+            if (g.getFontMetrics(smaller).stringWidth(text) <= avail) {
+                g.setFont(smaller);
+                final FontMetrics sm = g.getFontMetrics();
+                g.setColor(c);
+                g.drawString(text, (w - sm.stringWidth(text)) / 2, (h - sm.getHeight()) / 2 + sm.getAscent());
+                return;
+            }
+            final int space = text.lastIndexOf(' ', text.length() / 2 + 4);
+            final FontMetrics sm = g.getFontMetrics(smaller);
+            if (space > 0 && h >= 2 * sm.getHeight()) {
+                final String a = text.substring(0, space), b = text.substring(space + 1);
+                if (sm.stringWidth(a) <= avail && sm.stringWidth(b) <= avail) {
+                    g.setFont(smaller);
+                    g.setColor(c);
+                    final int top = (h - 2 * sm.getHeight()) / 2;
+                    g.drawString(a, (w - sm.stringWidth(a)) / 2, top + sm.getAscent());
+                    g.drawString(b, (w - sm.stringWidth(b)) / 2, top + sm.getHeight() + sm.getAscent());
+                    return;
+                }
+            }
+        }
         g.setFont(f);
         final FontMetrics fm = g.getFontMetrics();
         String t = text;

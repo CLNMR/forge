@@ -95,7 +95,11 @@ public class InputAttack extends InputSyncronizedBase {
     private void updatePrompt() {
         Localizer localizer = Localizer.getInstance();
         String alphaLabel = canCallBackAttackers() ? localizer.getMessage("lblCallBack") : localizer.getMessage("lblAlphaStrike");
-        getController().getGui().updateButtons(getOwner(), localizer.getMessage("lblOK"), alphaLabel, true, true, true);
+        // Say what OK does, so passing on the attack is never a misread "OK".
+        final int attacking = CardLists.filterControlledBy(combat.getAttackers(), playerAttacks).size();
+        final String okLabel = attacking == 0 ? localizer.getMessage("lblContinueWithoutAttacking")
+                : localizer.getMessage("lblAttackWithN", attacking);
+        getController().getGui().updateButtons(getOwner(), okLabel, alphaLabel, true, true, true);
     }
 
     private void disablePrompt() {

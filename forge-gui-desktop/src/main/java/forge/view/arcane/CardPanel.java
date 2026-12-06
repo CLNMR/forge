@@ -408,7 +408,7 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         } else if (isSelected) {
             ModernCardTile.glow(g2d, x, y, w, h, Color.WHITE, 2);
         } else if (matchUI.isSelectable(getCard())) {
-            ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.ACCENT, 3);
+            paintChoosableGlow(g2d, x, y, w, h);
         } else if (card.isAttacking()) {
             ModernCardTile.glow(g2d, x, y, w, h, ModernCardTile.GLOW_ATTACK, 3);
         } else if (zoneBannerColor != null) {
@@ -436,7 +436,7 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         } else if (isSelected) {
             ModernCardTile.glow(g2d, x, y, w, h, Color.WHITE, 2);
         } else if (matchUI.isSelectable(getCard())) {
-            ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.ACCENT, 3);
+            paintChoosableGlow(g2d, x, y, w, h);
         } else if (hasFlash && matchUI.mayView(getCard())) {
             ModernCardTile.glow(g2d, x, y, w, h, new Color(0x45D0E6), 2);
         } else if (zoneBannerColor != null) {
@@ -446,6 +446,13 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         g2d.fillRoundRect(x + 1, y + 3, w, h, corner, corner);
         g2d.setColor(Color.black);
         g2d.fillRoundRect(x, y, w, h, corner, corner);
+    }
+
+    /** A card the current prompt lets you pick: a bright, breathing gold glow, plainly unlike everything else. */
+    private void paintChoosableGlow(final Graphics2D g2d, final int x, final int y, final int w, final int h) {
+        final double p = forge.toolbox.ModernFx.pulse();
+        ModernCardTile.glow(g2d, x, y, w, h, ModernTheme.alpha(new Color(0xFFC94A), (int) (175 + 80 * p)), 5);
+        forge.toolbox.ModernFx.keepRepainting(this, () -> matchUI.isSelectable(getCard()));
     }
 
     /** In the modern UI the text overlays are only a stand-in for a missing card scan. */
@@ -632,7 +639,7 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
             boolean cardImgHasAlpha = imagePanel != null && imagePanel.getSrcImage() != null && imagePanel.getSrcImage().getColorModel().hasAlpha();
             final int cornerSize = noBorderPref && !cardImgHasAlpha ? 0 : Math.max(4, Math.round(cardWidth * CardPanel.ROUNDED_CORNER_SIZE));
             final int offset = isTapped() && (!noBorderPref || cardImgHasAlpha) ? 1 : 0;
-            g.setColor(new Color(0.0f,0.0f,0.0f,0.6f));
+            g.setColor(new Color(0.0f,0.0f,0.0f, ModernTheme.ENABLED ? 0.68f : 0.6f));
             g.fillRoundRect(cardXOffset, cardYOffset  + offset, cardWidth, cardHeight, cornerSize, cornerSize);
         }
     }

@@ -109,6 +109,13 @@ public abstract class FloatingCardArea extends CardArea {
             if (isVisible() == b0) {
                 return;
             }
+            if (!b0) {
+                // a window enlarged for a choice goes back to the size the player gave it
+                final Rectangle normal = takeNormalBounds();
+                if (normal != null) {
+                    setBounds(normal);
+                }
+            }
             if (!b0 && hasBeenShown && locPref != null) {
                 //update preference before hiding window, as otherwise its location will be 0,0
                 prefs.setPref(locPref,
@@ -126,6 +133,11 @@ public abstract class FloatingCardArea extends CardArea {
 
     public boolean isVisible() {
         return window.isVisible();
+    }
+
+    /** Bounds to restore when the window hides, if it was resized for a choice; clears them. */
+    protected Rectangle takeNormalBounds() {
+        return null;
     }
 
     protected FDialog getWindow() {

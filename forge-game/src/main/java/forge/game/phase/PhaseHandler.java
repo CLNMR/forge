@@ -310,8 +310,14 @@ public class PhaseHandler implements IHasForgeLog {
     private void onPhaseBegin() {
         boolean skipped = false;
 
+        // Undo history now spans the phases of a turn (draws, randomness, opponents' actions and the end of the
+        // turn still clear it). At the start of a step where the recorded player declares attackers or blockers,
+        // keep a checkpoint that undo can return to, so a misclicked declaration can be made again.
+        if (isOwnDeclarationStep()) {
+            game.getUndoManager().checkpointDeclaration(game, recordedDeclarer());
+        }
+
         game.getTriggerHandler().resetActiveTriggers();
-        game.getUndoManager().barrier("Phase Begin.");
         if (isSkippingPhase(phase)) {
             skipped = true;
             givePriorityToPlayer = false;
@@ -749,6 +755,36 @@ public class PhaseHandler implements IHasForgeLog {
         game.getTriggerHandler().resetActiveTriggers();
         game.updateCombatForView();
         game.fireEvent(new GameEventCombatChanged());
+    }
+
+    /** The player whose undo history is recorded, if they declare attackers or blockers in this step. */
+    private Player recordedDeclarer() {
+        if (phase == PhaseType.COMBAT_DECLARE_ATTACKERS) {
+            for (final Player attacker : getActivePlayers()) {
+                final Player declarer = Objects.requireNonNullElse(attacker.getDeclaresAttackers(), attacker);
+                if (game.getUndoManager().isRecording(declarer) && CombatUtil.canAttack(attacker)) {
+                    return declarer;
+                }
+            }
+        } else if (phase == PhaseType.COMBAT_DECLARE_BLOCKERS && combat != null && !combat.getAttackers().isEmpty()) {
+            for (final Player p : game.getPlayers()) {
+                final Player declarer = Objects.requireNonNullElse(p.getDeclaresBlockers(), p);
+                if (combat.isPlayerAttacked(p) && game.getUndoManager().isRecording(declarer)) {
+                    return declarer;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean isOwnDeclarationStep() {
+        if (phase != PhaseType.COMBAT_DECLARE_ATTACKERS && phase != PhaseType.COMBAT_DECLARE_BLOCKERS) {
+            return false;
+        }
+        if (phase == PhaseType.COMBAT_DECLARE_ATTACKERS && !getActivePlayers().allMatch(Player::isInGame)) {
+            return false; // the step is skipped
+        }
+        return recordedDeclarer() != null;
     }
 
     private void declareBlockersFor(final Player p) {
@@ -1190,6 +1226,15 @@ public class PhaseHandler implements IHasForgeLog {
                 game.stashGameState();
 
                 chosenSa = pPlayerPriority.getController().chooseSpellAbilityToPlay();
+
+                // Undo went back to the start of a declare attackers/blockers step: run that step again.
+                if (game.getUndoManager().consumeReplay()) {
+                    onPhaseBegin();
+                    for (final Player p : game.getPlayers()) {
+                        p.setHasPriority(getPriorityPlayer() == p);
+                    }
+                    return;
+                }
 
                 if (chosenSa == null) {
                     break; // that means 'I pass'
