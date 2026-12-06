@@ -53,6 +53,21 @@ public enum VSubmenuQuestLoadData implements IVSubmenu<CSubmenuQuestLoadData> {
      */
     @Override
     public void populate() {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // same page head as the other quest screens; the saves list below
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().removeAll();
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 24 28 20 28, gap 0, wrap", "[grow,fill]", "[]4[]18[grow,fill]"));
+            final FLabel head = new FLabel.Builder().text(lblTitle.getText()).fontAlign(SwingConstants.LEFT).build();
+            head.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(32f));
+            lblOldQuests.setHorizontalAlignment(SwingConstants.LEFT);
+            lblOldQuests.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(head, "h 44px!");
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblOldQuests, "h 22px!");
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(scrQuests, "grow");
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().repaintSelf();
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().revalidate();
+            return;
+        }
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().removeAll();
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 0, gap 0, wrap"));
 

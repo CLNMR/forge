@@ -52,6 +52,7 @@ public enum VSubmenuQuestStart implements IVSubmenu<CSubmenuQuestStart> {
 
     String str= ForgeConstants.QUEST_SAVE_DIR.replace('\\', '/');
     private final JPanel pnlOptions = new JPanel();
+    private JPanel pnlRestrictionsRef;
 
     /* First column */
     private final FRadioButton radEasy = new FRadioButton(localizer.getMessage("questDifficultyEasy"));
@@ -286,6 +287,7 @@ public enum VSubmenuQuestStart implements IVSubmenu<CSubmenuQuestStart> {
 
 
         final JPanel pnlRestrictions = new JPanel();
+        pnlRestrictionsRef = pnlRestrictions;
         final String constraints = "h 25px!, ";
         final String hidemode = "hidemode 3, ";
         final String cboWidth = "w 240px!, pushx, ";
@@ -342,8 +344,83 @@ public enum VSubmenuQuestStart implements IVSubmenu<CSubmenuQuestStart> {
     /* (non-Javadoc)
      * @see forge.view.home.IViewSubmenu#populate()
      */
+    /** Modern UI page, built on first use from the same controls the classic page uses. */
+    private JPanel modernPage;
+
+    private JPanel buildModernPage() {
+        final forge.gamemodes.quest.data.QuestPreferences qp = forge.model.FModel.getQuestPreferences();
+        final FRadioButton[] rads = {radEasy, radMedium, radHard, radExpert};
+        final String[] suffix = {"EASY", "MEDIUM", "HARD", "EXPERT"};
+        final forge.localinstance.skin.FSkinProp[] icons = {forge.localinstance.skin.FSkinProp.ICO_QUEST_BIG_BOOTS,
+                forge.localinstance.skin.FSkinProp.ICO_QUEST_BIG_SWORD, forge.localinstance.skin.FSkinProp.ICO_QUEST_BIG_AXE,
+                forge.localinstance.skin.FSkinProp.ICO_QUEST_BIG_SHIELD};
+        final java.awt.Color[] tints = {ModernQuestUi.EASY, ModernQuestUi.MEDIUM, ModernQuestUi.HARD, ModernQuestUi.EXPERT};
+        final JPanel diffRow = new JPanel(new MigLayout("insets 0, gap 14", "[grow,fill][grow,fill][grow,fill][grow,fill]"));
+        diffRow.setOpaque(false);
+        final java.util.List<ModernQuestUi.ChoiceTile> tiles = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            final int credits = qp.getPrefInt(forge.gamemodes.quest.data.QuestPreferences.QPref.valueOf("STARTING_CREDITS_" + suffix[i]));
+            final int commons = qp.getPrefInt(forge.gamemodes.quest.data.QuestPreferences.QPref.valueOf("STARTING_COMMONS_" + suffix[i]));
+            final int uncommons = qp.getPrefInt(forge.gamemodes.quest.data.QuestPreferences.QPref.valueOf("STARTING_UNCOMMONS_" + suffix[i]));
+            final int rares = qp.getPrefInt(forge.gamemodes.quest.data.QuestPreferences.QPref.valueOf("STARTING_RARES_" + suffix[i]));
+            final ModernQuestUi.ChoiceTile t = new ModernQuestUi.ChoiceTile(FSkin.getImage(icons[i]), rads[i].getText(),
+                    new String[] {credits + " starting credits", commons + " commons, " + uncommons + " uncommons", rares + " rares"},
+                    tints[i], () -> rads[idx].setSelected(true));
+            tiles.add(t);
+            diffRow.add(t, "h 190!");
+            rads[i].addItemListener(e -> t.setSelected(rads[idx].isSelected()));
+            t.setSelected(rads[i].isSelected());
+        }
+
+        final ModernQuestUi.Card mode = new ModernQuestUi.Card("Mode and world");
+        mode.setLayout(new MigLayout("insets 0, gap 0, wrap 1, hidemode 3", "[grow,fill]"));
+        mode.add(boxFantasy, "h 28px!");
+        mode.add(boxCommander, "h 28px!, gapbottom 10");
+        lblStartingWorld.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        mode.add(lblStartingWorld, "h 22px!");
+        cbxStartingWorld.addTo(mode, "h 32px!");
+
+        final ModernQuestUi.Card pool = new ModernQuestUi.Card("Starting collection and rewards");
+        pool.setLayout(new java.awt.BorderLayout());
+        pool.add(pnlRestrictionsRef, java.awt.BorderLayout.CENTER);
+
+        final JPanel page = new JPanel(new MigLayout("insets 24 28 20 28, gap 0, wrap 1", "[grow,fill]", "[]2[]22[]8[]18[]push[]"));
+        page.setOpaque(false);
+        final FLabel title = new FLabel.Builder().text(lblTitleNew.getText()).fontAlign(javax.swing.SwingConstants.LEFT).build();
+        title.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(32f));
+        final FLabel sub = new FLabel.Builder().text("Choose how hard the road is, then shape the collection you set out with.")
+                .fontAlign(javax.swing.SwingConstants.LEFT).build();
+        sub.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+        final FLabel diffHead = new FLabel.Builder().text("Difficulty").fontAlign(javax.swing.SwingConstants.LEFT).build();
+        diffHead.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(15f));
+        page.add(title, "h 44px!");
+        page.add(sub, "h 22px!");
+        page.add(diffHead, "h 22px!");
+        page.add(diffRow, "h 200px!");
+        final JPanel cards = new JPanel(new MigLayout("insets 0, gap 16", "[300!][grow,fill]", "[top]"));
+        cards.setOpaque(false);
+        cards.add(mode, "ay top");
+        cards.add(pool, "growx, ay top");
+        page.add(cards, "growx");
+        final forge.toolbox.FButton embark = ModernQuestUi.primaryFor(btnEmbark);
+        page.add(embark, "w 280!, h 56!, ax right");
+        return page;
+    }
+
     @Override
     public void populate() {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            if (modernPage == null) {
+                modernPage = buildModernPage();
+            }
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().removeAll();
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 0, gap 0", "[grow,fill]", "[grow,fill]"));
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(modernPage, "grow");
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().repaintSelf();
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().revalidate();
+            return;
+        }
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().removeAll();
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 0, gap 0, wrap"));
 

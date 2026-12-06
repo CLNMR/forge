@@ -147,6 +147,12 @@ public enum CSubmenuDuels implements ICDoc {
 
 			view.getPnlDuels().removeAll();
 			final List<QuestEventDuel> duels = FModel.getQuest().getDuelsManager().generateDuels();
+			if (view.hub != null) {
+				view.hub.setEvents(duels, () -> view.getBtnStart().doClick());
+				view.hub.refresh(view.getBtnUnlock().isVisible());
+				view.getCbxMatchLength().setSelectedItem(localizer.getMessage("lblMatchBestof") + " " + FModel.getQuest().getMatchLength());
+				return;
+			}
 
 			final JXButtonPanel grpPanel = new JXButtonPanel();
 

@@ -61,6 +61,28 @@ public class ViewStall extends JPanel {
     private final List<ViewItem> lstItemPanels;
     private QuestStallDefinition stall;
 
+    /** Modern UI: credits, life and level as chips. */
+    private final javax.swing.JComponent currencies = new javax.swing.JComponent() {
+        @Override
+        protected void paintComponent(final java.awt.Graphics g0) {
+            final QuestController q = FModel.getQuest();
+            if (q.getAssets() == null) { return; }
+            final java.awt.Graphics2D g = ModernQuestUi.smooth(g0);
+            final Object[][] chips = {
+                {forge.toolbox.FSkin.getImage(forge.localinstance.skin.FSkinProp.ICO_QUEST_COINSTACK), QuestUtil.formatCredits(q.getAssets().getCredits()), forge.toolbox.ModernTheme.ACCENT_HI},
+                {forge.toolbox.FSkin.getImage(forge.localinstance.skin.FSkinProp.ICO_QUEST_LIFE), String.valueOf(q.getAssets().getLife(q.getMode())), forge.toolbox.ModernTheme.TEXT},
+                {forge.toolbox.FSkin.getImage(forge.localinstance.skin.FSkinProp.ICO_QUEST_PLUSPLUS), "Level " + q.getLevel(), forge.toolbox.ModernTheme.TEXT}};
+            int total = 0;
+            for (final Object[] c : chips) { total += ModernQuestUi.chip(g, 0, 0, 34, (forge.toolbox.FSkin.SkinImage) c[0], (String) c[1], (java.awt.Color) c[2], null, null, true) + 8; }
+            int x = getWidth() - total + 8;
+            for (final Object[] c : chips) {
+                x += ModernQuestUi.chip(g, x, 4, 34, (forge.toolbox.FSkin.SkinImage) c[0], (String) c[1], (java.awt.Color) c[2],
+                        new java.awt.Color(10, 13, 18, 220), forge.toolbox.ModernTheme.LINE_STRONG, false) + 8;
+            }
+            g.dispose();
+        }
+    };
+
     /**
      * @param v0
      *            {@link forge.screens.bazaar.VBazaarUI}
@@ -97,6 +119,30 @@ public class ViewStall extends JPanel {
 
         this.scrInventory.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         this.scrInventory.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // store page: name and fluff on the left, currencies on the right, a grid of product cards below
+            this.lblStallName.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(30f));
+            this.lblStallName.setHorizontalAlignment(SwingConstants.LEFT);
+            this.tpnFluff.setFont(forge.toolbox.ModernTheme.baseFont().deriveFont(java.awt.Font.ITALIC, 14f));
+            this.tpnFluff.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+            final SimpleAttributeSet left = new SimpleAttributeSet();
+            StyleConstants.setAlignment(left, StyleConstants.ALIGN_LEFT);
+            doc.setParagraphAttributes(0, doc.getLength(), left, false);
+            this.lblStats.setVisible(false);
+            this.setLayout(new MigLayout("insets 24 28 16 28, gap 0, wrap 2", "[grow,fill][]", "[]4[]18[grow,fill]"));
+            this.add(this.lblStallName, "h 42px!");
+            this.add(this.currencies, "h 42px!, w 320px!");
+            this.add(this.tpnFluff, "span 2, h 44px!");
+            this.add(this.scrInventory, "span 2, grow");
+            this.scrInventory.setBorder((Border) null);
+            this.scrInventory.getViewport().setOpaque(false);
+            this.scrInventory.setOpaque(false);
+            this.scrInventory.getVerticalScrollBar().setUnitIncrement(24);
+            this.pnlInventory.setLayout(new ModernQuestUi.WrapLayout(10, 10));
+            this.pnlInventory.add(this.lblEmpty);
+            return;
+        }
 
         // Layout
         this.setLayout(new MigLayout("insets 0, gap 0, wrap, ay center"));
@@ -177,13 +223,19 @@ public class ViewStall extends JPanel {
             if (this.lstItemPanels.size() == i) {
                 final ViewItem pnlItem = new ViewItem();
                 this.lstItemPanels.add(i, pnlItem);
-                this.pnlInventory.add(pnlItem, "w 90%!, gap 5% 0 0 10px");
+                if (forge.toolbox.ModernTheme.ENABLED) {
+                    this.pnlInventory.add(pnlItem);
+                } else {
+                    this.pnlInventory.add(pnlItem, "w 90%!, gap 5% 0 0 10px");
+                }
             }
 
             this.lstItemPanels.get(i).setItem(items.get(i));
             this.lstItemPanels.get(i).update();
             this.lstItemPanels.get(i).setVisible(true);
         }
+        currencies.repaint();
+        pnlInventory.revalidate();
     }
 
     /** @return {@link forge.screens.bazaar.VBazaarUI} */

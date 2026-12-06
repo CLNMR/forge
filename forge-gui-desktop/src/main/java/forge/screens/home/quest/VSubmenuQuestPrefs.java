@@ -152,6 +152,16 @@ public enum VSubmenuQuestPrefs implements IVSubmenu<CSubmenuQuestPrefs> {
     public void populate() {
         CSubmenuQuestPrefs.resetErrors();
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().removeAll();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 24 28 20 28, gap 0, wrap", "[grow,fill]", "[]16[grow,fill]"));
+            final FLabel head = new FLabel.Builder().text(lblTitle.getText()).fontAlign(javax.swing.SwingConstants.LEFT).build();
+            head.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(32f));
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(head, "h 44px!");
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(scrContent, "grow");
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().repaintSelf();
+            VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().revalidate();
+            return;
+        }
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 0, gap 0, wrap"));
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblTitle, "w 98%!, h 30px!, gap 1% 0 15px 15px");
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(scrContent, "w 98%!, growy, pushy, gap 1% 0 0 20px");

@@ -25,6 +25,7 @@ import forge.gamemodes.limited.BoosterDraft;
 import forge.gamemodes.quest.IQuestTournamentView;
 import forge.gamemodes.quest.QuestDraftUtils.Mode;
 import forge.gamemodes.quest.QuestEventDraft;
+import forge.gamemodes.quest.QuestUtil;
 import forge.gamemodes.quest.data.QuestEventDraftContainer;
 import forge.gui.GuiBase;
 import forge.gui.framework.DragCell;
@@ -304,7 +305,39 @@ public enum VSubmenuQuestDraft implements IVSubmenu<CSubmenuQuestDraft>, IQuestT
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().revalidate();
     }
 
+    // ---- modern UI: header with currencies, draft tiles, past results card
+    private ModernQuestUi.TopBar modernTop;
+    private final JPanel modernGrid = new JPanel(new ModernQuestUi.WrapLayout(12, 10));
+    private final java.util.List<ModernQuestUi.DraftTile> modernTiles = new java.util.ArrayList<>();
+    private JPanel modernResults;
+
+    private void populateSelectTournamentModern() {
+        if (modernTop == null) {
+            modernTop = new ModernQuestUi.TopBar(localizer.getMessage("lblQuestModeDraftTournament").replace("Quest Mode: ", ""), false);
+            modernGrid.setOpaque(false);
+            final ModernQuestUi.Card results = new ModernQuestUi.Card(lblPastResults.getText().replace(":", ""));
+            results.setLayout(new MigLayout("insets 0, gap 0, wrap 1, hidemode 3", "[grow,fill]"));
+            for (final FLabel l : new FLabel[] {lblFirst, lblSecond, lblThird, lblFourth}) {
+                l.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+                results.add(l, "h 26px!");
+            }
+            results.add(btnSpendToken, "h 36px!, gaptop 8");
+            modernResults = results;
+        }
+        final forge.toolbox.FScrollPane scroller = new forge.toolbox.FScrollPane(modernGrid, false);
+        scroller.setOpaque(false);
+        scroller.getViewport().setOpaque(false);
+        scroller.setBorder((javax.swing.border.Border) null);
+        scroller.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        ModernQuestUi.populateHub(VHomeUI.SINGLETON_INSTANCE.getPnlDisplay(), modernTop, scroller,
+                ModernQuestUi.column(modernResults), btnStartDraft);
+    }
+
     private void populateSelectTournament() {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            populateSelectTournamentModern();
+            return;
+        }
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 0, gap 0, ax right, wrap 2"));
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblTitle, "w 80%!, h 40px!, gap 0 0 15px 35px, ax right, span 2");
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblCredits, "h 25px!, gap 0 0 30px, span 2");
@@ -598,6 +631,27 @@ public enum VSubmenuQuestDraft implements IVSubmenu<CSubmenuQuestDraft>, IQuestT
     public void updateEventList(QuestEventDraftContainer events) {
         pnlTournaments.removeAll();
         if (events == null) { return; }
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            modernGrid.removeAll();
+            modernTiles.clear();
+            for (final QuestEventDraft draft : events) {
+                final ModernQuestUi.DraftTile[] self = new ModernQuestUi.DraftTile[1];
+                self[0] = new ModernQuestUi.DraftTile(draft, () -> {
+                    for (final ModernQuestUi.DraftTile t : modernTiles) { t.setSelected(t == self[0]); }
+                    QuestUtil.setDraftEvent(draft);
+                }, btnStartDraft::doClick);
+                modernTiles.add(self[0]);
+                modernGrid.add(self[0]);
+            }
+            if (!modernTiles.isEmpty()) {
+                modernTiles.get(0).setSelected(true);
+                QuestUtil.setDraftEvent(modernTiles.get(0).draft);
+            }
+            modernGrid.revalidate();
+            modernGrid.repaint();
+            if (modernTop != null) { modernTop.repaint(); }
+            return;
+        }
 
         final JXButtonPanel grpPanel = new JXButtonPanel();
 

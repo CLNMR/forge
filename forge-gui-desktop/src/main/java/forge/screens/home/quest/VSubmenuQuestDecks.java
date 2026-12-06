@@ -71,10 +71,29 @@ public enum VSubmenuQuestDecks implements IVSubmenu<CSubmenuQuestDecks> {
     /* (non-Javadoc)
      * @see forge.view.home.IViewSubmenu#populate()
      */
+    private forge.toolbox.FButton modernNewDeck;
+
     @Override
     public void populate() {
         PnlDisplay pnlDisplay = VHomeUI.SINGLETON_INSTANCE.getPnlDisplay();
         pnlDisplay.removeAll();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // page head, one line of guidance, a gold "new deck" call to action, then the decks
+            pnlDisplay.setLayout(new MigLayout("insets 24 28 20 28, gap 0, wrap 2", "[grow,fill][]", "[]4[]18[grow,fill]"));
+            final FLabel head = new FLabel.Builder().text(lblTitle.getText()).fontAlign(javax.swing.SwingConstants.LEFT).build();
+            head.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(32f));
+            final FLabel sub = new FLabel.Builder().fontAlign(javax.swing.SwingConstants.LEFT)
+                    .text(lblDir1.getText() + " " + lblDir2.getText()).build();
+            sub.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+            if (modernNewDeck == null) { modernNewDeck = ModernQuestUi.primaryFor(btnNewDeck); }
+            pnlDisplay.add(head, "h 44px!");
+            pnlDisplay.add(modernNewDeck, "w 220px!, h 46px!, span 1 2, ay top");
+            pnlDisplay.add(sub, "h 22px!");
+            pnlDisplay.add(new ItemManagerContainer(lstDecks), "span 2, grow");
+            pnlDisplay.repaintSelf();
+            pnlDisplay.revalidate();
+            return;
+        }
         pnlDisplay.setLayout(new MigLayout("insets 0, gap 0, wrap, ax right"));
         pnlDisplay.add(lblTitle, "w 80%!, h 40px!, gap 0 0 15px 15px, ax right");
 

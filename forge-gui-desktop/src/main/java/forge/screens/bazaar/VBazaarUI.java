@@ -47,7 +47,11 @@ public enum VBazaarUI implements IVTopLevelUI {
                     .fontAlign(SwingConstants.RIGHT).iconInBackground(true).selectable()
                     .fontSize(16).icon((SkinImage)GuiBase.getInterface().getSkinIcon(bazaar.getStall(s).getIcon())).build();
 
-            pnlAllStalls.add(lbl, "h 80px!, w 90%!, gap 0 0 10px 10px");
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                pnlAllStalls.add(lbl, "h 64px!, growx, gap 0 0 0 8px");
+            } else {
+                pnlAllStalls.add(lbl, "h 80px!, w 90%!, gap 0 0 10px 10px");
+            }
 
             lbl.setCommand((UiCommand) () -> {
                 if (previousSelected != null) { previousSelected.setSelected(false); }
@@ -91,11 +95,25 @@ public enum VBazaarUI implements IVTopLevelUI {
         this.bazaar = FModel.getQuest().getBazaar();
 
         pnlAllStalls.setOpaque(false);
-        pnlAllStalls.setLayout(new MigLayout("insets 0, gap 0, wrap, align center"));
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // a side rail like a store's category list, under a heading
+            pnlAllStalls.setLayout(new MigLayout("insets 24 20 20 12, gap 0, wrap", "[grow,fill]"));
+            final forge.toolbox.FLabel head = new forge.toolbox.FLabel.Builder().text("Bazaar").fontSize(30).fontStyle(java.awt.Font.BOLD).fontAlign(SwingConstants.LEFT).build();
+            head.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(30f));
+            final forge.toolbox.FLabel sub = new forge.toolbox.FLabel.Builder().text("Merchants of the realm").fontSize(13).fontAlign(SwingConstants.LEFT).build();
+            sub.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+            pnlAllStalls.add(head, "h 42px!");
+            pnlAllStalls.add(sub, "h 20px!, gapbottom 22");
+        } else {
+            pnlAllStalls.setLayout(new MigLayout("insets 0, gap 0, wrap, align center"));
+        }
 
         // Instantiate control
         CBazaarUI.SINGLETON_INSTANCE.initBazaar(this.bazaar);
-        previousSelected = ((FLabel) pnlAllStalls.getComponent(0));
+        previousSelected = ((FLabel) pnlAllStalls.getComponent(forge.toolbox.ModernTheme.ENABLED ? 2 : 0));
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            previousSelected.setSelected(true);
+        }
     }
 
     /* (non-Javadoc)
@@ -108,8 +126,13 @@ public enum VBazaarUI implements IVTopLevelUI {
         pnl.setLayout(new MigLayout("insets 0, gap 0"));
         pnl.setBackgroundTexture(FSkin.getIcon(FSkinProp.BG_TEXTURE));
         
-        pnl.add(pnlAllStalls, "w 25%!, h 100%!");
-        pnl.add(pnlSingleStall, "w 75%!, h 100%!");
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            pnl.add(pnlAllStalls, "w 290px!, h 100%!");
+            pnl.add(pnlSingleStall, "w 100%-290px!, h 100%!");
+        } else {
+            pnl.add(pnlAllStalls, "w 25%!, h 100%!");
+            pnl.add(pnlSingleStall, "w 75%!, h 100%!");
+        }
 
         SwingUtilities.invokeLater(() -> {
             if (previousSelected != null) {

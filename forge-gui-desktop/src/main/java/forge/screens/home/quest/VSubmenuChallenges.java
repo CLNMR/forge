@@ -113,6 +113,17 @@ public enum VSubmenuChallenges implements IVSubmenu<CSubmenuChallenges>, IVQuest
         cbxPet.addTo(pnlStats, constraints);
         pnlStats.add(lblZep, "w 130px!, h 60px!, gap 0 0 0 5px");
         pnlStats.setOpaque(false);
+
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            final ModernQuestUi.Card options = new ModernQuestUi.Card("Match options");
+            options.setLayout(new MigLayout("insets 0, gap 0, wrap 1, hidemode 3", "[grow,fill]", ""));
+            cbxMatchLength.addTo(options, "h 32px!, gapbottom 8");
+            cbxPet.addTo(options, "h 32px!, gapbottom 8");
+            options.add(cbPlant, "h 28px!, gapbottom 6");
+            options.add(lblZep, "h 40px!");
+            hub.buildRight(btnTravel, btnSpellShop, btnBazaar, btnUnlock, options);
+            hub.emptyText = () -> lblNextChallengeInWins.getText();
+        }
     }
 
     /* (non-Javadoc)
@@ -144,6 +155,10 @@ public enum VSubmenuChallenges implements IVSubmenu<CSubmenuChallenges>, IVQuest
      */
     @Override
     public void populate() {
+        if (hub != null) {
+            hub.populate(VHomeUI.SINGLETON_INSTANCE.getPnlDisplay(), btnStart);
+            return;
+        }
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().removeAll();
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().setLayout(new MigLayout("insets 0, gap 0, wrap 2, ax right"));
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblTitle, "w 80%!, h 40px!, gap 0 0 15px 35px, span 2, ax right");
@@ -157,6 +172,9 @@ public enum VSubmenuChallenges implements IVSubmenu<CSubmenuChallenges>, IVQuest
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().repaintSelf();
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().revalidate();
     }
+
+    /** Modern UI page (null in the classic UI). */
+    final ModernQuestUi.Hub hub = forge.toolbox.ModernTheme.ENABLED ? new ModernQuestUi.Hub(localizer.getMessage("lblChallenges")) : null;
 
     public FScrollPanel getPnlChallenges() {
         return pnlChallenges;

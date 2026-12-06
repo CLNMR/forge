@@ -61,6 +61,23 @@ pulsing components repainting, and stops when nothing moves.
   attacks, red for blocks. They start at the centre of a tile and end at the centre of a portrait. Once an attacker
   is blocked, its arrow leaves the defending player and points at its blocker(s) in red.
 
+### Quest screens
+
+`screens/home/quest/ModernQuestUi.java` holds the store-like building blocks for quest mode:
+
+- **Duels and Challenges** are hub pages: a top bar with rank, progress to the next rank,
+  currencies (credits, life, record, streak, world) and hints (current deck, which jumps to Quest
+  Decks when clicked; next challenge), a grid of opponent tiles and a right column with Spell
+  Shop, Bazaar, Travel and Unlock tiles and the match options, then a large Start button.
+- **Opponent tiles** show art from the opponent deck's signature card (rarest legendary
+  creature or planeswalker), a difficulty badge, the deck's colours and its description;
+  challenge tiles add reward chips (credits, cards, AI life). Tiles size themselves to the window.
+- **Draft tournaments** use tiles with art from the event's set and an entry-fee chip.
+- **Bazaar**: merchants as a side rail, items as product cards with a spotlit icon and a gold
+  price button that says what is missing when you cannot afford it.
+- **Start Quest**: difficulties as tiles with their starting credits and cards, the other options
+  in two cards, and a large Embark button. Quest Decks, Load and Preferences get the same page head.
+
 Start Forge with `-Dforge.classicui=true` to get the original skin-driven look.
 
 ## Automation server

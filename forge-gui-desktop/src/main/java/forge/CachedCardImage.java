@@ -16,6 +16,11 @@ public abstract class CachedCardImage implements ImageFetcher.Callback {
 
     static final SwingImageFetcher fetcher = new SwingImageFetcher();
 
+    /** Downloads a card image by key if it is missing; runs onFetched on the EDT once it is there. */
+    public static void fetch(final String imageKey, final Runnable onFetched) {
+        fetcher.fetchImage(imageKey, onFetched::run);
+    }
+
     public CachedCardImage(final CardView card, final Iterable<PlayerView> viewers, final int width, final int height) {
         this.card = card;
         this.viewers = viewers;

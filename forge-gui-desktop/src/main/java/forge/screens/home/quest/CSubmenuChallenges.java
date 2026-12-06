@@ -136,6 +136,13 @@ public enum CSubmenuChallenges implements ICDoc {
             challenges.add(qCtrl.getChallenges().get(id.toString()));
         }
 
+        if (view.hub != null) {
+            view.hub.setEvents(challenges, () -> view.getBtnStart().doClick());
+            view.hub.refresh(view.getBtnUnlock().isVisible());
+            view.getCbxMatchLength().setSelectedItem(localizer.getMessage("lblMatchBestof") + " " + FModel.getQuest().getMatchLength());
+            return;
+        }
+
         final JXButtonPanel grpPanel = new JXButtonPanel();
 
         StringBuilder sb = new StringBuilder();
