@@ -76,6 +76,8 @@ tools/forgectl home doc=HOME_PUZZLE_SOLVE       # open a Home sub-screen (doc=? 
 tools/forgectl screen name=DECK_EDITOR_CONSTRUCTED
 tools/forgectl select text="It's a Trap"        # select a list/table/combo row
 tools/forgectl click text=Start                 # click a component by its text or tooltip
+tools/forgectl click class=StartButton          # ... or by class (image buttons without text)
+tools/forgectl cards name=Gryff                 # cards on screen: name, zone, centre x/y
 tools/forgectl clickat x=525 y=495              # click at window coordinates (cards, avatars)
 tools/forgectl key code=ESCAPE
 tools/forgectl type text="Test Quest"

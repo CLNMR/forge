@@ -194,6 +194,8 @@ public final class AutomationServer {
                 return onEdt(() -> tree(window(q), intArg(q, "depth", 60), "1".equals(q.getOrDefault("all", "0"))));
             case "find":
                 return onEdt(() -> describeAll(findByText(q)));
+            case "cards":
+                return onEdt(() -> listCards(q));
             case "screenshot":
                 return screenshot(q);
             case "click":
@@ -237,6 +239,7 @@ public final class AutomationServer {
                 "  windows                         list showing windows (index used by window=N)",
                 "  tree [window=N] [depth=N] [all=1]  component tree (all=1 includes hidden)",
                 "  find text=T [match=contains|exact|regex] [window=N]",
+                "  cards [name=part]   (name, zone, centre x, centre y of each card on screen)",
                 "  screenshot out=/abs/file.png|.bmp|.jpg [window=N] [scale=1.0] [wait=300]",
                 "  click text=T [match=..] [index=K] [window=N] [count=1] [button=1|3]",
                 "  clickat x=X y=Y [window=N] [count=1] [button=1|3]   (window coordinates)",
@@ -427,7 +430,9 @@ public final class AutomationServer {
             return;
         }
         final String t = text(c);
-        if (t != null && (cls == null || c.getClass().getSimpleName().contains(cls))) {
+        if (cls != null && wanted.isEmpty() && c.getClass().getSimpleName().contains(cls)) {
+            out.add(c); // class alone is enough, e.g. image buttons without text
+        } else if (t != null && (cls == null || c.getClass().getSimpleName().contains(cls))) {
             final boolean ok;
             switch (mode) {
                 case "contains":
@@ -556,6 +561,44 @@ public final class AutomationServer {
         }
     }
 
+    private static java.lang.ref.WeakReference<Component> lastHovered;
+
+    /** Card panels on screen: name, zone, and the centre of the card (as drawn, also when tapped) in window coordinates. */
+    private static String listCards(final Map<String, String> q) {
+        final Window w = window(q);
+        final StringBuilder sb = new StringBuilder();
+        final String want = q.getOrDefault("name", "").toLowerCase(java.util.Locale.ROOT);
+        final List<forge.view.arcane.CardPanel> panels = new ArrayList<>();
+        collectCards(w, panels);
+        for (final forge.view.arcane.CardPanel cp : panels) {
+            if (!cp.isShowing() || cp.getCard() == null) { continue; }
+            final String name = cp.getCard().getCurrentState().getName();
+            if (!want.isEmpty() && !name.toLowerCase(java.util.Locale.ROOT).contains(want)) { continue; }
+            final Rectangle b = boundsInWindow(cp, w);
+            final int cw = cp.getCardWidth(), ch = cp.getCardHeight();
+            final boolean tapped = cp.getTappedAngle() > 0;
+            final int ox = cp.getCardX() - cp.getX(), oy = cp.getCardY() - cp.getY();
+            final int x = b.x + ox + (tapped ? ch / 2 : cw / 2);
+            final int y = b.y + oy + (tapped ? ch - cw / 2 : ch / 2);
+            final String zone = cp.getCard().getZone() == null ? "?" : cp.getCard().getZone().name();
+            sb.append(name).append('\t').append(zone).append('\t').append(x).append('\t').append(y)
+              .append(tapped ? "\ttapped" : "").append('\n');
+        }
+        return sb.length() == 0 ? "no cards" : sb.toString();
+    }
+
+    private static void collectCards(final Component c, final List<forge.view.arcane.CardPanel> out) {
+        if (c instanceof forge.view.arcane.CardPanel cp) {
+            out.add(cp);
+            return;
+        }
+        if (c instanceof Container ct) {
+            for (final Component child : ct.getComponents()) {
+                collectCards(child, out);
+            }
+        }
+    }
+
     private static String hover(final Map<String, String> q) throws Exception {
         final String r = onEdt(() -> {
             final Window w = window(q);
@@ -568,6 +611,12 @@ public final class AutomationServer {
             final Component c = mouseTarget(c0);
             final Point cp = SwingUtilities.convertPoint(root, p, c);
             final long now = System.currentTimeMillis();
+            // leave the previous target first, as a real mouse would
+            final Component prev = lastHovered == null ? null : lastHovered.get();
+            if (prev != null && prev != c && prev.isShowing()) {
+                prev.dispatchEvent(new MouseEvent(prev, MouseEvent.MOUSE_EXITED, now, 0, -1, -1, 0, false));
+            }
+            lastHovered = new java.lang.ref.WeakReference<>(c);
             c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_ENTERED, now, 0, cp.x, cp.y, 0, false));
             c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_MOVED, now, 0, cp.x, cp.y, 0, false));
             return "hovering " + describe(c);
