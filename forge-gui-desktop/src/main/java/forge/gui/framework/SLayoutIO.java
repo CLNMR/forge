@@ -462,6 +462,10 @@ public final class SLayoutIO {
                 }
             }
     
+            if (usedCustomPrefsFile) {
+                restoreMissingDocs(model, file.defaultLoc);
+            }
+
             // Apply new layout
             for (Entry<LayoutInfo, Collection<EDocID>> kv : model.asMap().entrySet()) {
                 LayoutInfo layoutInfo = kv.getKey();
@@ -487,6 +491,41 @@ public final class SLayoutIO {
 
         // Rough bounds are all in place; resize the window.
         SResizingUtil.resizeWindow();
+    }
+
+    /**
+     * A saved layout can miss tabs: editors take some tabs out while they are open, and a layout
+     * saved then (by resizing a panel, say) leaves them out for good. Put every tab of the default
+     * layout that the saved one lacks back beside a neighbour it has in the default layout.
+     */
+    private static void restoreMissingDocs(final ListMultimap<LayoutInfo, EDocID> model, final String defaultLoc) {
+        final ListMultimap<LayoutInfo, EDocID> defaults;
+        try (FileInputStream in = new FileInputStream(defaultLoc)) {
+            final XMLEventReader xer = XMLInputFactory.newInstance().createXMLEventReader(in);
+            try {
+                defaults = readLayout(xer);
+            } finally {
+                xer.close();
+            }
+        } catch (final Exception e) {
+            return; // no usable default: keep the saved layout as it is
+        }
+        if (model.isEmpty()) { return; }
+        for (final Collection<EDocID> group : defaults.asMap().values()) {
+            for (final EDocID missing : group) {
+                if (model.containsValue(missing)) { continue; }
+                LayoutInfo home = null;
+                for (final EDocID sibling : group) {
+                    for (final Entry<LayoutInfo, EDocID> e : model.entries()) {
+                        if (e.getValue() == sibling) { home = e.getKey(); break; }
+                    }
+                    if (home != null) { break; }
+                }
+                if (home != null) {
+                    model.put(home, missing);
+                }
+            }
+        }
     }
 
     private record LayoutInfo(RectangleOfDouble bounds, EDocID selectedId) { }

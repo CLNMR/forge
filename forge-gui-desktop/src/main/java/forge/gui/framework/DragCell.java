@@ -317,9 +317,29 @@ public final class DragCell extends JPanel implements ILocalRepaint {
      * @param doc0 &emsp; {@link forge.gui.framework.IVDoc} */
     public void addDoc(final IVDoc<? extends ICDoc> doc0) {
         if (doc0 instanceof VEmptyDoc) { return; }
+
+        // Editors remove some tabs while open and put them back into the cell they came from.
+        // If the layout was reloaded meanwhile, that cell is gone: put the tab beside its old
+        // neighbours in the live layout instead of into a cell nobody can see.
+        final List<DragCell> live = FView.SINGLETON_INSTANCE.getDragCells();
+        if (!live.isEmpty() && !live.contains(this)) {
+            for (final IVDoc<? extends ICDoc> sibling : allDocs) {
+                final DragCell target = sibling == doc0 ? null : sibling.getParentCell();
+                if (target != null && target != this && live.contains(target)) {
+                    allDocs.remove(doc0);
+                    target.addDoc(doc0);
+                    return;
+                }
+            }
+        }
+
+        // Drop docs whose tabs now live in another cell, and never list a doc twice.
+        allDocs.removeIf(d -> d == doc0 || d.getTabLabel().getParent() != pnlHead);
         allDocs.add(doc0);
         doc0.setParentCell(this);
-        pnlHead.add(doc0.getTabLabel(), "h 100%!, gap " + tabPaddingPx + "px " + tabPaddingPx + "px 0 0", allDocs.size() - 1);
+        int index = pnlHead.getComponentZOrder(lblHandle);
+        if (index < 0) { index = pnlHead.getComponentCount(); }
+        pnlHead.add(doc0.getTabLabel(), "h 100%!, gap " + tabPaddingPx + "px " + tabPaddingPx + "px 0 0", index);
 
         // Ensure that a tab is selected
         setSelected(getSelected());
