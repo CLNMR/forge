@@ -144,6 +144,16 @@ public class FScreen {
             "lblLeaveDraft",
             ForgeConstants.EDITOR_LAYOUT_FILE,
             false);
+    /** Modern UI spell shop laid out as a store (the classic shop editor stays available for selling). */
+    public static final FScreen QUEST_STORE = new FScreen(
+            forge.screens.queststore.VQuestStoreUI.SINGLETON_INSTANCE,
+            forge.screens.queststore.CQuestStoreUI.SINGLETON_INSTANCE,
+            "lblSpellShop",
+            FSkin.getIcon(FSkinProp.ICO_QUEST_BOOK),
+            true,
+            "lblLeaveShop",
+            null,
+            false);
     public static final FScreen QUEST_BAZAAR = new FScreen(
             VBazaarUI.SINGLETON_INSTANCE,
             CBazaarUI.SINGLETON_INSTANCE,

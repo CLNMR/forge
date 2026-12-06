@@ -75,6 +75,12 @@ pulsing components repainting, and stops when nothing moves.
 - **Draft tournaments** use tiles with art from the event's set and an entry-fee chip.
 - **Bazaar**: merchants as a side rail, items as product cards with a spotlit icon and a gold
   price button that says what is missing when you cannot afford it.
+- **Spell Shop** (`screens/queststore/`) is a store screen of its own: categories on the left
+  (packs, boxes and bundles, decks, singles, with counts), products as tiles (foil booster
+  wrappers with the set's art, 3D boxes, deck boxes, card scans) and gold price buttons.
+  Buying runs through `QuestSpellShop.buy`, so prices and confirmations are unchanged; a bought
+  pack opens in `ModernPackOpening`, where the cards turn over one by one (rarest last, with a
+  flare; Space reveals all). *Sell cards* opens the classic two-table shop.
 - **Start Quest**: difficulties as tiles with their starting credits and cards, the other options
   in two cards, and a large Embark button. Quest Decks, Load and Preferences get the same page head.
 

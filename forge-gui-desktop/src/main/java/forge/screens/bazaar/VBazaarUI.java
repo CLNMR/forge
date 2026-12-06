@@ -127,6 +127,7 @@ public enum VBazaarUI implements IVTopLevelUI {
         pnl.setBackgroundTexture(FSkin.getIcon(FSkinProp.BG_TEXTURE));
         
         if (forge.toolbox.ModernTheme.ENABLED) {
+            pnl.removeAll(); // don't stack on top of the store screen, which shares this panel
             pnl.add(pnlAllStalls, "w 290px!, h 100%!");
             pnl.add(pnlSingleStall, "w 100%-290px!, h 100%!");
         } else {

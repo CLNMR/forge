@@ -238,6 +238,11 @@ public class GuiDesktop implements IGuiBase {
 
     @Override
     public void showCardList(final String title, final String message, final List<PaperCard> list) {
+        if (forge.toolbox.ModernTheme.ENABLED && message != null && message.startsWith("You have found the following cards inside")) {
+            // opening a pack bought in the store: turn the cards over one by one
+            forge.screens.queststore.ModernPackOpening.show(title, message, list);
+            return;
+        }
         final CardListChooser cardView = new CardListChooser(title, message, list, false);
         cardView.setVisible(true);
         cardView.dispose();
@@ -376,6 +381,12 @@ public class GuiDesktop implements IGuiBase {
 
     @Override
     public void showSpellShop() {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            Singletons.getControl().setCurrentScreen(FScreen.QUEST_STORE);
+            FScreen.QUEST_STORE.getController().update();
+            Singletons.getView().getFrame().validate();
+            return;
+        }
         Singletons.getControl().setCurrentScreen(FScreen.QUEST_CARD_SHOP);
         CDeckEditorUI.SINGLETON_INSTANCE.setEditorController(
                 new CEditorQuestCardShop(FModel.getQuest(), CDeckEditorUI.SINGLETON_INSTANCE.getCDetailPicture()));

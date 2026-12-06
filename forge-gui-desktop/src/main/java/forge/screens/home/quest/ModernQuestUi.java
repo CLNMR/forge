@@ -63,7 +63,7 @@ import forge.util.Localizer;
  * progress and currencies, opponent/event tiles with deck art, navigation tiles and a
  * rounded options panel, plus the hub layout that puts them together.
  */
-final class ModernQuestUi {
+public final class ModernQuestUi {
     private ModernQuestUi() { }
 
     static final Color EASY = new Color(0x3FB97A);
@@ -74,18 +74,18 @@ final class ModernQuestUi {
 
     // ------------------------------------------------------------------ shared drawing
 
-    static Graphics2D smooth(final Graphics g0) {
+    public static Graphics2D smooth(final Graphics g0) {
         final Graphics2D g = ModernTheme.smooth(g0.create());
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         return g;
     }
 
-    static Font bold(final float size) { return ModernTheme.boldFont().deriveFont(size); }
-    static Font regular(final float size) { return ModernTheme.baseFont().deriveFont(size); }
+    public static Font bold(final float size) { return ModernTheme.boldFont().deriveFont(size); }
+    public static Font regular(final float size) { return ModernTheme.baseFont().deriveFont(size); }
 
     /** A rounded pill with an optional icon; returns its width. */
-    static int chip(final Graphics2D g, final int x, final int y, final int h, final SkinImage icon, final String text,
+    public static int chip(final Graphics2D g, final int x, final int y, final int h, final SkinImage icon, final String text,
             final Color textColor, final Color fill, final Color edge, final boolean measureOnly) {
         g.setFont(bold(13f));
         final FontMetrics fm = g.getFontMetrics();
@@ -107,7 +107,7 @@ final class ModernQuestUi {
         return w;
     }
 
-    static String ellipsize(final String s, final FontMetrics fm, final int maxW) {
+    public static String ellipsize(final String s, final FontMetrics fm, final int maxW) {
         if (s == null) { return ""; }
         if (fm.stringWidth(s) <= maxW) { return s; }
         int end = s.length();
@@ -116,7 +116,7 @@ final class ModernQuestUi {
     }
 
     /** Word-wraps text into at most maxLines lines; the last one ends in an ellipsis if cut. */
-    static List<String> wrap(final String text, final FontMetrics fm, final int maxW, final int maxLines) {
+    public static List<String> wrap(final String text, final FontMetrics fm, final int maxW, final int maxLines) {
         final List<String> lines = new ArrayList<>();
         if (text == null || text.isBlank()) { return lines; }
         final String[] words = text.trim().split("\\s+");
@@ -135,7 +135,9 @@ final class ModernQuestUi {
         if (lines.size() < maxLines && cur.length() > 0) { lines.add(cur.toString()); i = words.length; }
         if (i < words.length && !lines.isEmpty()) {
             final int last = lines.size() - 1;
-            lines.set(last, ellipsize(lines.get(last) + " ……", fm, maxW));
+            String t = lines.get(last);
+            while (t.length() > 1 && fm.stringWidth(t + "\u2026") > maxW) { t = t.substring(0, t.length() - 1); }
+            lines.set(last, t.trim() + "\u2026");
         }
         return lines;
     }
@@ -168,7 +170,7 @@ final class ModernQuestUi {
     private static final Map<Deck, PaperCard> SIGNATURE = new java.util.WeakHashMap<>();
 
     /** The card that best represents a deck: its rarest legendary creature or planeswalker, else its rarest creature. */
-    static PaperCard signatureCard(final Deck deck) {
+    public static PaperCard signatureCard(final Deck deck) {
         if (deck == null) { return null; }
         return SIGNATURE.computeIfAbsent(deck, d -> {
             PaperCard best = null;
@@ -192,7 +194,7 @@ final class ModernQuestUi {
     }
 
     /** Illustration of the card cropped to w x h, or null while it downloads (repaint is called when it arrives). */
-    static BufferedImage art(final PaperCard pc, final int w, final int h, final Component repaintMe) {
+    public static BufferedImage art(final PaperCard pc, final int w, final int h, final Component repaintMe) {
         if (pc == null || w < 4 || h < 4) { return null; }
         final String key = pc.getImageKey(false);
         final String cacheKey = key + "#q#" + w + "x" + h;
@@ -229,7 +231,7 @@ final class ModernQuestUi {
         return out;
     }
 
-    static ColorSet deckColors(final Deck deck) {
+    public static ColorSet deckColors(final Deck deck) {
         if (deck == null) { return ColorSet.fromMask(0); }
         byte mask = 0;
         for (final Entry<PaperCard, Integer> e : deck.getMain()) {
@@ -240,7 +242,7 @@ final class ModernQuestUi {
         return ColorSet.fromMask(mask);
     }
 
-    static void paintPips(final Graphics2D g, final ColorSet cs, final int x, final int y, final int size) {
+    public static void paintPips(final Graphics2D g, final ColorSet cs, final int x, final int y, final int size) {
         int px = x;
         for (final String c : new String[] {"W", "U", "B", "R", "G"}) {
             final byte m = MagicColor.fromName(c);
@@ -648,9 +650,9 @@ final class ModernQuestUi {
     // ------------------------------------------------------------------ wrapping grid
 
     /** A FlowLayout that wraps rows and reports the height it needs, so it works inside a scroll pane. */
-    static final class WrapLayout extends FlowLayout {
+    public static final class WrapLayout extends FlowLayout {
         private static final long serialVersionUID = 1L;
-        WrapLayout(final int hgap, final int vgap) { super(FlowLayout.LEFT, hgap, vgap); }
+        public WrapLayout(final int hgap, final int vgap) { super(FlowLayout.LEFT, hgap, vgap); }
 
         @Override public Dimension preferredLayoutSize(final Container target) { return size(target); }
         @Override public Dimension minimumLayoutSize(final Container target) { return size(target); }
@@ -948,7 +950,7 @@ final class ModernQuestUi {
     private static final Map<String, PaperCard> SET_ART = new HashMap<>();
 
     /** A striking rare from a set, picked the same way every time, to stand for its booster. */
-    static PaperCard setArtCard(final String setCode) {
+    public static PaperCard setArtCard(final String setCode) {
         if (setCode == null) { return null; }
         return SET_ART.computeIfAbsent(setCode, code -> {
             final List<PaperCard> pool = forge.StaticData.instance().getCommonCards().getAllCards(pc ->
