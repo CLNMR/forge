@@ -126,3 +126,12 @@ tools/start-puzzle.sh "a Trap"   # start a puzzle and dismiss its intro
 `tools/dev-run.sh` runs from `~/Developer/forge-devdata/run`, which links `res/` from the source
 tree and has its own `forge.profile.properties`, so dev sessions never touch a real profile.
 Pass JVM options through `FORGE_JAVA_OPTS`, for example `FORGE_JAVA_OPTS=-Dforge.classicui=true`.
+
+## Mac app
+
+`tools/make-mac-app.sh` wraps the jar Maven last built in `~/Applications/Forge.app`, so Forge
+opens from Spotlight, Launchpad or the Dock. The bundle holds the jar and Forge's icon, links
+`res/` to this checkout and starts the newest Java 17+ that `/usr/libexec/java_home` finds. It uses
+the normal Forge profile, logs to `~/Library/Logs/Forge.log`, and its automation server listens on
+port 7357. Run the script again after a build to swap in the new jar; `APP=/Applications/Forge.app`
+puts the bundle elsewhere.
