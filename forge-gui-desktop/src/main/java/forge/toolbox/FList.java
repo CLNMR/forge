@@ -43,7 +43,10 @@ public class FList<E> extends SkinnedList<E> {
         this.setBackground(FSkin.getColor(FSkin.Colors.CLR_THEME2));
         this.setForeground(FSkin.getColor(FSkin.Colors.CLR_TEXT));
         this.setSelectionForeground(this.getSkin().getForeground());
-        this.setFont(FSkin.getFont(12));
+        this.setFont(FSkin.getFont(ModernTheme.ENABLED ? 13 : 12));
+        if (ModernTheme.ENABLED) {
+            this.setBackground(ModernTheme.SURFACE);
+        }
         this.setCellRenderer(new ComplexCellRenderer<>());
 
         this.addFocusListener(new FocusListener() {
@@ -102,6 +105,13 @@ public class FList<E> extends SkinnedList<E> {
             final JLabel lblItem = (JLabel) defaultRenderer.getListCellRendererComponent(
                     lst0, val0, i0, isSelected, cellHasFocus);
             lblItem.setBorder(itemBorder);
+            if (ModernTheme.ENABLED) {
+                lblItem.setBorder(new EmptyBorder(6, 12, 6, 12));
+                lblItem.setFont(FList.this.getFont());
+                if (!isSelected) {
+                    lblItem.setBackground(i0 % 2 == 0 ? FList.this.getBackground() : new java.awt.Color(0x131922));
+                }
+            }
             return lblItem;
         }
     }

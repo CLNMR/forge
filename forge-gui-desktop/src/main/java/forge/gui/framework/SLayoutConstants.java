@@ -7,7 +7,7 @@ package forge.gui.framework;
  */
 public class SLayoutConstants {
     /** Height of head area in drag panel. */
-    public static final int HEAD_H = 20;
+    public static final int HEAD_H = forge.toolbox.ModernTheme.ENABLED ? 28 : 20;
 
     /** Thickness of resize border in drag panel. */
     public static final int BORDER_T = 5;

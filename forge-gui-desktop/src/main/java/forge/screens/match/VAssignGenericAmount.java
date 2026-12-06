@@ -60,7 +60,7 @@ public class VAssignGenericAmount {
     private final CMatchUI matchUI;
 
     // Width and height of assign dialog
-    private final int wDlg = 700;
+    private final int wDlg = forge.toolbox.ModernTheme.ENABLED ? 880 : 700;
     private final int hDlg = 500;
     private final FDialog dlg = new FDialog();
 

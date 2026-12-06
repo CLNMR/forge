@@ -75,6 +75,14 @@ public final class SOverlayUtils {
         btnCloseTopRight.setOpaque(false);
         btnCloseTopRight.setBackground(new Color(0, 0, 0));
         btnCloseTopRight.setFocusPainted(false);
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            btnCloseTopRight.setText("\u00D7");
+            btnCloseTopRight.setFont(FSkin.getBoldFont(22));
+            btnCloseTopRight.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+            btnCloseTopRight.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+            btnCloseTopRight.setContentAreaFilled(false);
+            btnCloseTopRight.setBounds(w - 46, 8, 36, 36);
+        }
         btnCloseTopRight.addActionListener(arg0 -> SOverlayUtils.hideOverlay());
 
         overlay.removeAll();

@@ -18,7 +18,11 @@ public class FTitleBar extends FTitleBarBase {
 
     public FTitleBar(ITitleBarOwner owner0) {
         super(owner0);
-        this.setBorder(new FSkin.MatteSkinBorder(0, 0, 1, 0, bottomEdgeColor));
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            this.setBorder((javax.swing.border.Border) null);
+        } else {
+            this.setBorder(new FSkin.MatteSkinBorder(0, 0, 1, 0, bottomEdgeColor));
+        }
         owner0.setJMenuBar(this);
         setTitle(owner0.getTitle()); //set default title based on frame title
         setIconImage(owner0.getIconImage()); //set default icon image based on frame icon image
@@ -30,8 +34,14 @@ public class FTitleBar extends FTitleBarBase {
     @Override
     protected void addControls() {
         add(lblTitle);
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            layout.putConstraint(SpringLayout.WEST, lblTitle, 12, SpringLayout.WEST, this);
+            layout.putConstraint(SpringLayout.VERTICAL_CENTER, lblTitle, 0, SpringLayout.VERTICAL_CENTER, this);
+            lblTitle.setFont(FSkin.getBoldFont(13));
+        } else {
         layout.putConstraint(SpringLayout.WEST, lblTitle, 5, SpringLayout.WEST, this);
         layout.putConstraint(SpringLayout.SOUTH, lblTitle, -5, SpringLayout.SOUTH, this);
+        }
         super.addControls();
     }
 

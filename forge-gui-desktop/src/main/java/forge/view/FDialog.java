@@ -93,6 +93,9 @@ public class FDialog extends SkinnedDialog implements ITitleBarOwner, KeyEventDi
         innerPanel.setBackgroundTexture(FSkin.getIcon(FSkinProp.BG_TEXTURE));
         innerPanel.setBackgroundTextureOverlay(FSkin.getColor(FSkin.Colors.CLR_THEME)); //use theme color as overlay to reduce background texture opacity
         innerPanel.setBorderToggle(false);
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            innerPanel.setBackgroundTextureOverlay(new Color(0x161D27));
+        }
         innerPanel.setOpaque(false);
         super.setContentPane(innerPanel);
 
@@ -157,6 +160,10 @@ public class FDialog extends SkinnedDialog implements ITitleBarOwner, KeyEventDi
             g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         }
         FSkin.setGraphicsColor(g2d, borderColor);
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2d.setColor(forge.toolbox.ModernTheme.LINE_STRONG);
+        }
         if (isSetShapeSupported) {
             g2d.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, cornerDiameter, cornerDiameter);
         }

@@ -42,6 +42,19 @@ public class FSpinner extends SkinnedSpinner {
         this.setCaretColor(FSkin.getColor(FSkin.Colors.CLR_TEXT));
         txt.setMargin(new Insets(5, 5, 5, 5));
         txt.setOpaque(true);
+        if (ModernTheme.ENABLED) {
+            txt.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 8, 2, 4));
+            txt.setBackground(new java.awt.Color(0x111720));
+            txt.setForeground(ModernTheme.TEXT);
+            this.setBorder(javax.swing.BorderFactory.createLineBorder(ModernTheme.LINE_STRONG));
+            for (final java.awt.Component c : getComponents()) {
+                if (c instanceof javax.swing.JButton) {
+                    final javax.swing.JButton b = (javax.swing.JButton) c;
+                    b.setBackground(ModernTheme.SURFACE_2);
+                    b.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 1, 0, 0, ModernTheme.LINE));
+                }
+            }
+        }
 
         this.setToolTipText(builder.toolTip);
         this.setFocusable(true);

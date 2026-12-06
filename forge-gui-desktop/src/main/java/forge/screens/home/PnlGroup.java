@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 import javax.swing.JLabel;
 
 import forge.toolbox.FSkin;
+import forge.toolbox.ModernTheme;
 import forge.toolbox.FSkin.SkinColor;
 import forge.toolbox.FSkin.SkinnedPanel;
 import net.miginfocom.swing.MigLayout;
@@ -35,6 +36,9 @@ public class PnlGroup extends SkinnedPanel {
 
     @Override
     public void paintComponent(Graphics g) {
+        if (ModernTheme.ENABLED) {
+            return; // the sidebar paints one flat surface behind every group
+        }
         final JLabel lbl = CHomeUI.SINGLETON_INSTANCE.getLblSelected();
 
         //super.paintComponent(g);

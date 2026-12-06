@@ -225,8 +225,39 @@ public class FButton extends SkinnedButton implements ILocalRepaint, IButton {
         repaint(0, 0, d.width, d.height);
     }
 
+    private boolean primary = false;
+
+    /** Primary buttons are drawn in the accent colour: use for the main action of a screen. */
+    public void setPrimary(final boolean b0) {
+        this.primary = b0;
+        repaintSelf();
+    }
+
+    public boolean isPrimary() {
+        return primary;
+    }
+
+    private boolean pressedNow() {
+        return getModel().isArmed() && getModel().isPressed();
+    }
+
     @Override
     protected void paintComponent(final Graphics g) {
+        if (ModernTheme.ENABLED) {
+            final ModernTheme.State st = !isEnabled() ? ModernTheme.State.DISABLED
+                    : toggle ? ModernTheme.State.SELECTED
+                    : pressedNow() ? ModernTheme.State.PRESSED
+                    : hovered ? ModernTheme.State.HOVER : ModernTheme.State.NORMAL;
+            ModernTheme.paintButton(g, getWidth(), getHeight(), st, primary, isFocusOwner());
+            if (getIcon() == null && getText() != null && !getText().isEmpty()) {
+                final Graphics2D g2 = ModernTheme.smooth(g.create());
+                ModernTheme.drawCentered(g2, getText(), getFont(), ModernTheme.buttonText(st, primary), getWidth(), getHeight() + (st == ModernTheme.State.PRESSED ? 2 : 0));
+                g2.dispose();
+            } else {
+                super.paintComponent(g);
+            }
+            return;
+        }
         if (!allImagesPresent) {
             return;
         }

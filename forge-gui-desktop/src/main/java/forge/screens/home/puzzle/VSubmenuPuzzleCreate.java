@@ -122,7 +122,7 @@ public enum VSubmenuPuzzleCreate implements IVSubmenu<CSubmenuPuzzleCreate> {
         container.add(lblDir4, "gap 0 0 0 5px, al center");
         container.add(lblDir5, "gap 0 0 0 5px, al center");
 
-        container.add(btnStart, "w 98%!, ax center, gap 1% 0 20px 20px, span 2");
+        container.add(btnStart, forge.toolbox.ModernTheme.ENABLED ? "w 200px!, h 48px!, ax center, gap 0 0 20px 20px, span 2" : "w 98%!, ax center, gap 1% 0 20px 20px, span 2");
 
 
         if (container.isShowing()) {

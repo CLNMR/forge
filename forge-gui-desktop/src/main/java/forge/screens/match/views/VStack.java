@@ -173,6 +173,7 @@ public class VStack implements IVDoc<CStack> {
 
         private final StackItemView item;
         private final CachedCardImage cachedImage;
+        private Color identityColor = Color.GRAY;
 
         public StackItemView getItem() {
             return item;
@@ -284,6 +285,11 @@ public class VStack implements IVDoc<CStack> {
             final DetailColors color = isFaceDown ? CardDetailUtil.DetailColors.FACE_DOWN : CardDetailUtil.getBorderColor(curState, true); // otherwise doesn't work correctly for face down Morphs
             setBackground(new Color(color.r, color.g, color.b));
             setForeground(FSkin.getHighContrastColor(getBackground()));
+            this.identityColor = new Color(color.r, color.g, color.b);
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                setBackground(forge.toolbox.ModernTheme.mix(new Color(0x1C2430), identityColor, 0.16));
+                setForeground(forge.toolbox.ModernTheme.TEXT);
+            }
             
             this.cachedImage = new CachedCardImage(item.getSourceCard(), controller.getMatchUI().getLocalPlayers(), CARD_WIDTH, CARD_HEIGHT) {
                 @Override
@@ -298,6 +304,13 @@ public class VStack implements IVDoc<CStack> {
             super.paintComponent(g);
 
             final Graphics2D g2d = (Graphics2D) g;
+
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                g2d.setColor(identityColor);
+                g2d.fillRect(0, 0, 3, getHeight());
+                g2d.setColor(forge.toolbox.ModernTheme.LINE);
+                g2d.fillRect(0, getHeight() - 1, getWidth(), 1);
+            }
 
             //draw image for source card
             final BufferedImage img = cachedImage.getImage();

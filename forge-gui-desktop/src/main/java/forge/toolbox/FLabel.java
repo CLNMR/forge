@@ -552,6 +552,45 @@ public class FLabel extends SkinnedLabel implements ILocalRepaint, IButton {
         }
 
         final boolean paintPressedState = pressed && hovered && isEnabled() && (opaque || selectable);
+        if (ModernTheme.ENABLED) {
+            if (opaque || selectable) {
+                final Composite c0 = g2d.getComposite();
+                g2d.setComposite(oldComp);
+                final ModernTheme.State st = !isEnabled() ? ModernTheme.State.DISABLED
+                        : paintPressedState ? ModernTheme.State.PRESSED
+                        : selected ? ModernTheme.State.SELECTED
+                        : paintWithHover ? ModernTheme.State.HOVER : ModernTheme.State.NORMAL;
+                if (opaque && !selected && !hoverable && cmdClick == null && !selectable) {
+                    // a non-interactive opaque label is a section/page header: a flat strip, not a button
+                    final Graphics2D g3 = ModernTheme.smooth(g2d.create());
+                    ModernTheme.fillRound(g3, new java.awt.Color(0x18202B), 0, 0, w, h, ModernTheme.RADIUS_SMALL);
+                    g3.dispose();
+                } else if (selectable && selected && !opaque) {
+                    // toggled filter chip: neutral raised fill; off chips are outline only
+                    final Graphics2D g3 = ModernTheme.smooth(g2d.create());
+                    ModernTheme.fillRound(g3, paintWithHover ? new java.awt.Color(0x2E3A4C) : new java.awt.Color(0x243041), 0.5, 0.5, w - 1, h - 1, ModernTheme.RADIUS_SMALL);
+                    ModernTheme.strokeRound(g3, ModernTheme.LINE_STRONG, 0.5, 0.5, w - 1, h - 1, ModernTheme.RADIUS_SMALL, 1f);
+                    g3.dispose();
+                } else if (opaque || selected) {
+                    ModernTheme.paintButton(g2d, w, h, st, false, false);
+                } else {
+                    final Graphics2D g3 = ModernTheme.smooth(g2d.create());
+                    ModernTheme.strokeRound(g3, paintWithHover ? ModernTheme.LINE_STRONG : ModernTheme.LINE, 1, 1, w - 2, h - 2, ModernTheme.RADIUS_SMALL, 1f);
+                    g3.dispose();
+                }
+                g2d.setComposite(c0);
+            }
+            paintContent(g2d, w, h, paintPressedState);
+            if (hoverable) {
+                g2d.setComposite(oldComp);
+            }
+            if (hasFocus() && isEnabled() && (opaque || selectable)) {
+                final Graphics2D g3 = ModernTheme.smooth(g2d.create());
+                ModernTheme.strokeRound(g3, ModernTheme.alpha(ModernTheme.BLUE, 110), 0.5, 0.5, w - 1, h - 1, ModernTheme.RADIUS, 1f);
+                g3.dispose();
+            }
+            return;
+        }
         if (paintPressedState) {
             paintPressed(g2d, w, h);
         }

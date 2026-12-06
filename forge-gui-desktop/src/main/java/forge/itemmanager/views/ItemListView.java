@@ -100,7 +100,7 @@ public final class ItemListView<T extends InventoryItem> extends ItemView<T> {
     private static final SkinColor GRID_COLOR = BACK_COLOR.getContrastColor(20);
     private static final SkinBorder HEADER_BORDER = new FSkin.CompoundSkinBorder(new FSkin.MatteSkinBorder(0, 0, 1, 1, GRID_COLOR), new EmptyBorder(0, 1, 0, 0));
     private static final SkinFont ROW_FONT = FSkin.getFont();
-    private static final int ROW_HEIGHT = 19;
+    private static final int ROW_HEIGHT = forge.toolbox.ModernTheme.ENABLED ? 24 : 19;
 
     private final ItemTable table = new ItemTable();
     private final ItemTableModel tableModel;
@@ -213,7 +213,7 @@ public final class ItemListView<T extends InventoryItem> extends ItemView<T> {
             this.table.getTableHeader().setPreferredSize(new Dimension(0, 0));
         }
         else {
-            this.table.getTableHeader().setPreferredSize(new Dimension(0, ROW_HEIGHT));
+            this.table.getTableHeader().setPreferredSize(new Dimension(0, forge.toolbox.ModernTheme.ENABLED ? 28 : ROW_HEIGHT));
         }
 
         this.tableModel.addListeners();
@@ -416,6 +416,16 @@ public final class ItemListView<T extends InventoryItem> extends ItemView<T> {
                         final Object value, final boolean isSelected, final boolean hasFocus, final int row, final int column) {
                     final JLabel lbl = (JLabel) renderer.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
                     lbl.setHorizontalAlignment(SwingConstants.LEFT);
+                    if (forge.toolbox.ModernTheme.ENABLED) {
+                        lbl.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                                javax.swing.BorderFactory.createMatteBorder(0, 0, 1, column < table.getColumnCount() - 1 ? 1 : 0, forge.toolbox.ModernTheme.LINE),
+                                new EmptyBorder(0, 3, 0, 0)));
+                        lbl.setFont(FSkin.getFont(11).getBaseFont());
+                        lbl.setForeground(forge.toolbox.ModernTheme.TEXT_DIM);
+                        lbl.setBackground(forge.toolbox.ModernTheme.SURFACE_2);
+                        lbl.setOpaque(true);
+                        return lbl;
+                    }
                     FSkin.setTempBorder(lbl, HEADER_BORDER);
                     return lbl;
                 }

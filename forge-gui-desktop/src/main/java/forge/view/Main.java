@@ -95,6 +95,7 @@ public final class Main {
 
             // Controller can now step in and take over.
             Singletons.getControl().initialize();
+            forge.automation.AutomationServer.startIfConfigured();
             return;
         }
 

@@ -96,9 +96,16 @@ public class VPrompt implements IVDoc<CPrompt> {
                 .fontSize(12)
                 .fontStyle(Font.PLAIN)
                 .fontAlign(SwingConstants.CENTER)
-                .opaque()
+                .opaque(!forge.toolbox.ModernTheme.ENABLED)
                 .build();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            lblGames.setForeground(forge.toolbox.ModernTheme.TEXT_FAINT);
+            lblGames.setHorizontalAlignment(SwingConstants.LEFT);
+        }
 
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            btnOK.setPrimary(true);
+        }
         btnAffectedCards.setVisible(false);
         btnAffectedCards.addActionListener(e -> {
             if (affectedCardsAction != null) {
@@ -133,7 +140,9 @@ public class VPrompt implements IVDoc<CPrompt> {
         JPanel container = parentCell.getBody();
 
         // wrap   : 2 columns required for btnOk and btnCancel.
-        container.setLayout(new MigLayout("wrap 2, gap 0px!, insets 1px 1px 3px 1px"));
+        container.setLayout(new MigLayout(forge.toolbox.ModernTheme.ENABLED
+                ? "wrap 2, gap 6px 0px, insets 6px 8px 8px 8px"
+                : "wrap 2, gap 0px!, insets 1px 1px 3px 1px"));
         if (prefs.getPrefBoolean(FPref.UI_COMPACT_PROMPT)) { //hide header and use smaller font if compact prompt
             tarMessage.setFont(FSkin.getFont());
         }
@@ -148,6 +157,9 @@ public class VPrompt implements IVDoc<CPrompt> {
         boolean largerButtons = prefs.getPrefBoolean(FPref.UI_TOUCHSCREEN_OPTIMIZE);
         String constraints = largerButtons ? "w 10:50%, h 40%:40%:60px" : "w 10:50%, hmin 24px";
         constraints += ", gaptop 2px!";
+        if (forge.toolbox.ModernTheme.ENABLED && !largerButtons) {
+            constraints = "w 10:50%, h 36px!, gaptop 6px!";
+        }
 
         container.add(btnAffectedCards, "span 2, w 10:100%, h 26px!, gaptop 2px, hidemode 3");
 

@@ -72,6 +72,16 @@ public class FComboBox<E> extends SkinnedComboBox<E> implements IComboBox<E> {
     private void initialize() {
         setUI(new FComboBoxUI());
         setBorder(getDefaultBorder());
+        if (ModernTheme.ENABLED) {
+            setBorder(new ModernTheme.FieldBorder(2, 8, 2, 26));
+            setOpaque(false);
+            setBackground(new Color(0x111720));
+            addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+                @Override public void popupMenuWillBecomeVisible(final javax.swing.event.PopupMenuEvent e) { repaint(); }
+                @Override public void popupMenuWillBecomeInvisible(final javax.swing.event.PopupMenuEvent e) { repaint(); }
+                @Override public void popupMenuCanceled(final javax.swing.event.PopupMenuEvent e) { repaint(); }
+            });
+        }
         grouped = hasHeadings();
         // A grouped list is short enough to show whole, and scrolling would hide its headings
         if (grouped) {
@@ -149,6 +159,14 @@ public class FComboBox<E> extends SkinnedComboBox<E> implements IComboBox<E> {
 
     @Override
     protected void paintComponent(final Graphics g) {
+        if (ModernTheme.ENABLED) {
+            ModernTheme.paintFieldBackground(this, g);
+            super.paintComponent(g);
+            final Graphics2D g2 = ModernTheme.smooth(g.create());
+            ModernTheme.drawChevronDown(g2, isEnabled() ? ModernTheme.TEXT_DIM : ModernTheme.TEXT_FAINT, getWidth() - 14, getHeight() / 2.0, 4);
+            g2.dispose();
+            return;
+        }
         super.paintComponent(g);
         final Graphics2D g2d = (Graphics2D)g;
         g2d.setPaint(getForeground());
@@ -177,12 +195,29 @@ public class FComboBox<E> extends SkinnedComboBox<E> implements IComboBox<E> {
         protected ComboPopup createPopup() {
             final ComboPopup p = super.createPopup();
             final JComponent c = (JComponent)p;
-            c.setBorder(getDefaultBorder());
+            c.setBorder(ModernTheme.ENABLED ? javax.swing.BorderFactory.createLineBorder(ModernTheme.LINE_STRONG) : getDefaultBorder());
             return p;
         }
 
         @Override
+        public void paintCurrentValueBackground(final Graphics g, final Rectangle bounds, final boolean hasFocus) {
+            if (!ModernTheme.ENABLED) {
+                super.paintCurrentValueBackground(g, bounds, hasFocus);
+            }
+        }
+
+        @Override
         public void paintCurrentValue(final Graphics g, final Rectangle bounds, final boolean hasFocus) {
+            if (ModernTheme.ENABLED) {
+                final Component c = comboBox.getRenderer().getListCellRendererComponent(listBox, comboBox.getSelectedItem(), -1, false, false);
+                c.setFont(comboBox.getFont());
+                c.setForeground(comboBox.isEnabled() ? ModernTheme.TEXT : ModernTheme.TEXT_FAINT);
+                if (c instanceof JComponent) {
+                    ((JComponent) c).setOpaque(false);
+                }
+                currentValuePane.paintComponent(g, c, comboBox, bounds.x, bounds.y, bounds.width, bounds.height, false);
+                return;
+            }
             if (comboBox.isEnabled()) {
                 super.paintCurrentValue(g, bounds, hasFocus);
                 return;

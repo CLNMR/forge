@@ -1,0 +1,19 @@
+#!/bin/sh
+# Drive a running Forge desktop app through its automation server.
+#   forgectl <command> [key=value ...]
+#   forgectl screenshot out=/tmp/home.png
+#   forgectl click text="Puzzle Mode"
+#   forgectl home doc=HOME_PREFERENCES
+# The app must be started with -Dforge.automation.port=PORT (default 7357 here).
+PORT="${FORGE_AUTOMATION_PORT:-7357}"
+cmd="${1:-help}"
+[ $# -gt 0 ] && shift
+set -- "$@"
+args=""
+for kv in "$@"; do
+  k="${kv%%=*}"; v="${kv#*=}"
+  [ "$k" = "$kv" ] && v=""
+  enc=$(printf '%s' "$v" | python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read(),safe=""))')
+  args="${args}${args:+&}${k}=${enc}"
+done
+exec curl -s --max-time 120 "http://127.0.0.1:${PORT}/${cmd}${args:+?$args}"

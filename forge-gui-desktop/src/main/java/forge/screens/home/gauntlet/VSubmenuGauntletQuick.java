@@ -182,7 +182,7 @@ public enum VSubmenuGauntletQuick implements IVSubmenu<CSubmenuGauntletQuick> {
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblDecklist, "ax center, gap 0 0 0 15px, span 2");
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(pnlOptions, "w 40%!, gap 1% 1% 0 0, pushy, growy");
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lstDecks, "w 57%!, pushy, growy");
-        VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(btnStart, "w 98%!, ax center, gap 1% 0 20px 20px, span 2");
+        VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(btnStart, forge.toolbox.ModernTheme.ENABLED ? "w 200px!, h 48px!, ax center, gap 0 0 20px 20px, span 2" : "w 98%!, ax center, gap 1% 0 20px 20px, span 2");
 
         getLstDecks().populate();
         

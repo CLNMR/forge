@@ -111,7 +111,7 @@ public enum VSubmenuPuzzleSolve implements IVSubmenu<CSubmenuPuzzleSolve> {
         container.add(vLobby.getLblTitle(), "w 80%, h 40px!, gap 0 0 15px 15px, span 2, al right, pushx");
         puzzleList.setModel(model);
         container.add(puzzleListPane, "w 80%, h 80%, gap 0 0 0px 0px, span 2, al center");
-        container.add(btnStart, "w 98%!, ax center, gap 1% 0 20px 20px, span 2");
+        container.add(btnStart, forge.toolbox.ModernTheme.ENABLED ? "w 200px!, h 48px!, ax center, gap 0 0 20px 20px, span 2" : "w 98%!, ax center, gap 1% 0 20px 20px, span 2");
 
 
         if (container.isShowing()) {

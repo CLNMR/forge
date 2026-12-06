@@ -69,6 +69,16 @@ public class FTextField extends SkinnedTextField implements ITextField {
         this.setCaretColor(textColor);
         this.setMargin(new Insets(3, 3, 2, 3));
         this.setOpaque(true);
+        if (ModernTheme.ENABLED) {
+            this.setOpaque(false);
+            this.setBorder(new ModernTheme.FieldBorder(3, 9, 3, 9));
+            this.setSelectionColor(ModernTheme.SELECTION);
+            this.setSelectedTextColor(ModernTheme.TEXT);
+            addFocusListener(new FocusAdapter() {
+                @Override public void focusGained(final FocusEvent e) { repaint(); }
+                @Override public void focusLost(final FocusEvent e) { repaint(); }
+            });
+        }
 
         if (builder.maxLength > 0) {
             this.setDocument(new _LengthLimitedDocument(builder.maxLength));
@@ -117,6 +127,14 @@ public class FTextField extends SkinnedTextField implements ITextField {
     public int getAutoSizeWidth() {
         final FontMetrics metrics = this.getFontMetrics(this.getFont());
         return metrics.stringWidth(this.getText()) + 12;
+    }
+
+    @Override
+    protected void paintComponent(final Graphics g) {
+        if (ModernTheme.ENABLED) {
+            ModernTheme.paintFieldBackground(this, g);
+        }
+        super.paintComponent(g);
     }
 
     @Override

@@ -41,7 +41,16 @@ public final class DragCell extends JPanel implements ILocalRepaint {
     private int smoothH = 0;
 
     // Core layout stuff
-    private final JPanel pnlHead = new JPanel(new MigLayout("insets 0, gap 0, hidemode 3"));
+    private final JPanel pnlHead = new JPanel(new MigLayout("insets 0, gap 0, hidemode 3")) {
+        @Override
+        protected void paintComponent(final Graphics g) {
+            super.paintComponent(g);
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                g.setColor(forge.toolbox.ModernTheme.LINE);
+                g.fillRect(0, getHeight() - 1, getWidth(), 1);
+            }
+        }
+    };
     private final FPanel pnlBody = new FPanel();
     private final JPanel pnlBorderRight = new JPanel();
     private final JPanel pnlBorderBottom = new JPanel();

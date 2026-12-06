@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 import javax.swing.border.EmptyBorder;
 
 import forge.toolbox.FSkin;
+import forge.toolbox.ModernTheme;
 import forge.toolbox.FSkin.SkinColor;
 import forge.toolbox.FSkin.SkinnedLabel;
 
@@ -28,10 +29,24 @@ public class LblHeader extends SkinnedLabel {
         this.setForeground(FSkin.getColor(FSkin.Colors.CLR_TEXT));
         this.setFont(FSkin.getRelativeFont(18));
         this.setBorder(new EmptyBorder(5, 30, 0, 0));
+        if (ModernTheme.ENABLED) {
+            this.setFont(FSkin.getRelativeBoldFont(22));
+            this.setBorder(new EmptyBorder(0, 4, 0, 0));
+        }
     }
 
     @Override
     public void paintComponent(Graphics g) {
+        if (ModernTheme.ENABLED) {
+            // a page title: large text on the page, with a short accent underline
+            final Graphics2D g2 = ModernTheme.smooth(g.create());
+            final java.awt.FontMetrics fm = g2.getFontMetrics(getFont());
+            final int textW = Math.min(fm.stringWidth(getText() == null ? "" : getText()), getWidth() - 8);
+            ModernTheme.fillRound(g2, ModernTheme.ACCENT, 4, getHeight() - 4, Math.min(48, textW), 3, 1.5);
+            g2.dispose();
+            super.paintComponent(g);
+            return;
+        }
         final Graphics2D g2d = (Graphics2D) g.create();
         int w = getWidth();
         int h = getHeight();

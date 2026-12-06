@@ -21,6 +21,7 @@ import forge.control.FControl;
 import forge.download.AutoUpdater;
 import forge.gui.framework.ILocalRepaint;
 import forge.toolbox.FSkin;
+import forge.toolbox.ModernTheme;
 import forge.toolbox.FSkin.Colors;
 import forge.toolbox.FSkin.SkinColor;
 import forge.toolbox.FSkin.SkinnedLabel;
@@ -33,7 +34,7 @@ import static forge.localinstance.properties.ForgeConstants.GITHUB_COMMITS_ATOM;
 
 @SuppressWarnings("serial")
 public abstract class FTitleBarBase extends SkinnedMenuBar {
-    protected static final int visibleHeight = 27;
+    protected static final int visibleHeight = ModernTheme.ENABLED ? 38 : 27;
     protected static final SkinColor foreColor = FSkin.getColor(Colors.CLR_TEXT);
     protected static final SkinColor backColor = FSkin.getColor(Colors.CLR_THEME2);
     protected static final SkinColor bottomEdgeColor = FSkin.getColor(Colors.CLR_BORDERS).stepColor(0);
@@ -58,11 +59,34 @@ public abstract class FTitleBarBase extends SkinnedMenuBar {
         this.setBackground(backColor);
     }
     
+    @Override
+    protected void paintComponent(final java.awt.Graphics g) {
+        if (ModernTheme.ENABLED) {
+            g.setColor(new java.awt.Color(0x0A0E13));
+            g.fillRect(0, 0, getWidth(), getHeight());
+            g.setColor(ModernTheme.LINE);
+            g.fillRect(0, getHeight() - 1, getWidth(), 1);
+            return;
+        }
+        super.paintComponent(g);
+    }
+
+    @Override
+    protected void paintBorder(final java.awt.Graphics g) {
+        if (!ModernTheme.ENABLED) {
+            super.paintBorder(g);
+        }
+    }
+
     protected void addControls() {
         if (owner instanceof FFrame) { //only support buttons besides Close for frames
             add(btnClose);
             layout.putConstraint(SpringLayout.EAST, btnClose, 0, SpringLayout.EAST, this);
-            layout.putConstraint(SpringLayout.SOUTH, btnClose, 0, SpringLayout.SOUTH, this);
+            if (ModernTheme.ENABLED) {
+                layout.putConstraint(SpringLayout.VERTICAL_CENTER, btnClose, 0, SpringLayout.VERTICAL_CENTER, this);
+            } else {
+                layout.putConstraint(SpringLayout.SOUTH, btnClose, 0, SpringLayout.SOUTH, this);
+            }
 
             add(btnMaximize);
             layout.putConstraint(SpringLayout.EAST, btnMaximize, 0, SpringLayout.WEST, btnClose);
@@ -89,7 +113,11 @@ public abstract class FTitleBarBase extends SkinnedMenuBar {
             int offset = owner instanceof FDialog && ((FDialog)owner).allowResize() ? 0 : -1;
             add(btnClose);
             layout.putConstraint(SpringLayout.EAST, btnClose, offset, SpringLayout.EAST, this);
-            layout.putConstraint(SpringLayout.SOUTH, btnClose, 0, SpringLayout.SOUTH, this);
+            if (ModernTheme.ENABLED) {
+                layout.putConstraint(SpringLayout.VERTICAL_CENTER, btnClose, 0, SpringLayout.VERTICAL_CENTER, this);
+            } else {
+                layout.putConstraint(SpringLayout.SOUTH, btnClose, 0, SpringLayout.SOUTH, this);
+            }
         }
     }
 
@@ -206,6 +234,17 @@ public abstract class FTitleBarBase extends SkinnedMenuBar {
         
         @Override
         public void paintComponent(Graphics g) {
+            if (ModernTheme.ENABLED) {
+                final java.awt.Graphics2D g2 = ModernTheme.smooth(g.create());
+                if (hovered) {
+                    final boolean close = this instanceof CloseButton;
+                    ModernTheme.fillRound(g2, close ? ModernTheme.DANGER : (pressed ? ModernTheme.SURFACE_2 : ModernTheme.SURFACE_3), 2, 4, getWidth() - 4, getHeight() - 8, 6);
+                } else if (isToggled()) {
+                    ModernTheme.fillRound(g2, ModernTheme.SURFACE_2, 2, 4, getWidth() - 4, getHeight() - 8, 6);
+                }
+                g2.dispose();
+                return;
+            }
             if (hovered) {
                 if (pressed) {
                     FSkin.setGraphicsColor(g, buttonDownColor);

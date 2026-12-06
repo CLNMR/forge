@@ -160,6 +160,10 @@ public class PhaseLabel extends JLabel {
     public void paintComponent(final Graphics g) {
         final int w = this.getWidth();
         final int h = this.getHeight();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            paintModern(g, w, h);
+            return;
+        }
 
         // Precedence: hover > yieldMarked > active/enabled combinations.
         if (this.hover) {
@@ -199,6 +203,54 @@ public class PhaseLabel extends JLabel {
         } else {
             super.paintComponent(g);
         }
+    }
+
+    /**
+     * Modern chip: a stop is a filled slate pill, no stop is just faint text, the current step is gold.
+     * Hover outlines the chip in blue to preview the toggle.
+     */
+    private void paintModern(final Graphics g, final int w, final int h) {
+        final Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
+        final double x = 2;
+        final double y = 1.5;
+        final double cw = w - 4;
+        final double ch = h - 3;
+        final double r = Math.min(6, ch / 2);
+        Color text;
+        if (this.yieldMarked) {
+            forge.toolbox.ModernTheme.fillRound(g2, YIELD_MARKER_COLOR, x, y, cw, ch, r);
+            text = Color.BLACK;
+        } else if (this.active) {
+            if (this.enabled) {
+                forge.toolbox.ModernTheme.fillRound(g2, forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.ACCENT, 60), x - 1.5, y - 1, cw + 3, ch + 2, r + 1.5);
+                g2.setPaint(new GradientPaint(0, (float) y, forge.toolbox.ModernTheme.ACCENT_HI, 0, (float) (y + ch), forge.toolbox.ModernTheme.ACCENT));
+                g2.fill(new RoundRectangle2D.Double(x, y, cw, ch, r * 2, r * 2));
+                text = forge.toolbox.ModernTheme.ON_ACCENT;
+            } else {
+                forge.toolbox.ModernTheme.fillRound(g2, new Color(0x2A2416), x, y, cw, ch, r);
+                forge.toolbox.ModernTheme.strokeRound(g2, forge.toolbox.ModernTheme.ACCENT, x, y, cw, ch, r, 1.4f);
+                text = forge.toolbox.ModernTheme.ACCENT;
+            }
+        } else if (this.enabled) {
+            forge.toolbox.ModernTheme.fillRound(g2, new Color(0x2A3647), x, y, cw, ch, r);
+            text = forge.toolbox.ModernTheme.TEXT;
+        } else {
+            forge.toolbox.ModernTheme.strokeRound(g2, new Color(0x222B37), x, y, cw, ch, r, 1f);
+            text = forge.toolbox.ModernTheme.TEXT_FAINT;
+        }
+        if (this.hover) {
+            forge.toolbox.ModernTheme.strokeRound(g2, forge.toolbox.ModernTheme.BLUE, x, y, cw, ch, r, 1.4f);
+        }
+        if (this.pressed) {
+            forge.toolbox.ModernTheme.fillRound(g2, new Color(0, 0, 0, 60), x, y, cw, ch, r);
+        }
+        if (this.yieldMarked) {
+            g2.dispose();
+            drawChevron(g, w, h);
+            return;
+        }
+        forge.toolbox.ModernTheme.drawCentered(g2, getText(), forge.toolbox.FSkin.getBoldFont(11).getBaseFont(), text, w, h);
+        g2.dispose();
     }
 
     /** Darkens the chip briefly while it is pressed, so a click reads as a physical push before the new state settles. */

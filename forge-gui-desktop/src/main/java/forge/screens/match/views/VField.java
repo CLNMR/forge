@@ -89,6 +89,20 @@ public class VField implements IVDoc<CField> {
     private final PlayArea tabletop;
     private final SkinnedPanel avatarArea = new SkinnedPanel() {
         @Override
+        protected void paintComponent(final Graphics g) {
+            super.paintComponent(g);
+            if (forge.toolbox.ModernTheme.ENABLED && lblLife.getParent() == this) {
+                final java.awt.Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
+                final Rectangle r = lblLife.getBounds();
+                final int pw = Math.min(r.width - 8, 76);
+                final int px = r.x + (r.width - pw) / 2;
+                forge.toolbox.ModernTheme.fillRound(g2, new Color(0x0A0E13), px, r.y + 2, pw, r.height - 4, (r.height - 4) / 2.0);
+                forge.toolbox.ModernTheme.strokeRound(g2, forge.toolbox.ModernTheme.LINE_STRONG, px, r.y + 2, pw, r.height - 4, (r.height - 4) / 2.0, 1f);
+                g2.dispose();
+            }
+        }
+
+        @Override
         protected void paintChildren(final Graphics g) {
             super.paintChildren(g);
             paintAITimeoutBar(g);
@@ -97,6 +111,8 @@ public class VField implements IVDoc<CField> {
 
     // ---- AI "thinking" timer bar over the avatar (shrinks to 0 at the AI timeout) ----
     private static final Color BAR_BG = new Color(0, 0, 0, 165);
+    /** Height of the life row under the avatar. */
+    private static final int LIFE_H = forge.toolbox.ModernTheme.ENABLED ? 30 : 20;
     private static final Color BAR_AMBER = new Color(255, 165, 0);
     private static final Set<VField> LIVE_FIELDS = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     static {
@@ -189,6 +205,9 @@ public class VField implements IVDoc<CField> {
 
         lblAvatar.setFocusable(false);
         lblLife.setFocusable(false);
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            lblLife.setFont(FSkin.getBoldFont(18));
+        }
         lblPoison.setFocusable(false);
         lblEnergy.setFocusable(false);
         lblExperience.setFocusable(false);
@@ -198,8 +217,8 @@ public class VField implements IVDoc<CField> {
         avatarArea.setOpaque(false);
         avatarArea.setBackground(FSkin.getColor(FSkin.Colors.CLR_HOVER));
         avatarArea.setLayout(new MigLayout("insets 0, gap 0"));
-        avatarArea.add(lblAvatar, "w 100%-6px!, h 100%-23px!, wrap, gap 3 3 3 0");
-        avatarArea.add(lblLife, "w 100%!, h 20px!, wrap");
+        avatarArea.add(lblAvatar, "w 100%-6px!, h 100%-" + (LIFE_H + 3) + "px!, wrap, gap 3 3 3 0");
+        avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
 
         // Player area hover effect
         avatarArea.addMouseListener(new MouseAdapter() {
@@ -323,8 +342,8 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblLife);
         lblLife.setIcon(FSkin.getImage(FSkinProp.ICO_QUEST_LIFE));
-        avatarArea.add(lblLife, "w 50%!, h 20px!, split 2");
-        avatarArea.add(lblTicket, "w 50%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 50%!, h " + LIFE_H + "px!, split 2");
+        avatarArea.add(lblTicket, "w 50%!, h " + LIFE_H + "px!, wrap");
     }
 
     private void removeLblTicket() {
@@ -333,7 +352,7 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblTicket);
         avatarArea.remove(lblLife);
-        avatarArea.add(lblLife, "w 100%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
     }
 
     private void addLblRad() {
@@ -342,8 +361,8 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblLife);
         lblLife.setIcon(FSkin.getImage(FSkinProp.ICO_QUEST_LIFE));
-        avatarArea.add(lblLife, "w 50%!, h 20px!, split 2");
-        avatarArea.add(lblRad, "w 50%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 50%!, h " + LIFE_H + "px!, split 2");
+        avatarArea.add(lblRad, "w 50%!, h " + LIFE_H + "px!, wrap");
     }
 
     private void removeLblRad() {
@@ -352,7 +371,7 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblRad);
         avatarArea.remove(lblLife);
-        avatarArea.add(lblLife, "w 100%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
     }
 
     private void addLblExperience() {
@@ -361,8 +380,8 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblLife);
         lblLife.setIcon(FSkin.getImage(FSkinProp.ICO_QUEST_LIFE));
-        avatarArea.add(lblLife, "w 50%!, h 20px!, split 2");
-        avatarArea.add(lblExperience, "w 50%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 50%!, h " + LIFE_H + "px!, split 2");
+        avatarArea.add(lblExperience, "w 50%!, h " + LIFE_H + "px!, wrap");
     }
 
     private void removeLblExperience() {
@@ -371,7 +390,7 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblExperience);
         avatarArea.remove(lblLife);
-        avatarArea.add(lblLife, "w 100%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
     }
 
     private void addLblEnergy() {
@@ -380,8 +399,8 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblLife);
         lblLife.setIcon(FSkin.getImage(FSkinProp.ICO_QUEST_LIFE));
-        avatarArea.add(lblLife, "w 50%!, h 20px!, split 2");
-        avatarArea.add(lblEnergy, "w 50%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 50%!, h " + LIFE_H + "px!, split 2");
+        avatarArea.add(lblEnergy, "w 50%!, h " + LIFE_H + "px!, wrap");
     }
     
     private void removeLblEnergy() {
@@ -390,7 +409,7 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblEnergy);
         avatarArea.remove(lblLife);
-        avatarArea.add(lblLife, "w 100%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
     }
 
     private void addLblPoison() {
@@ -399,8 +418,8 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblLife);
         lblLife.setIcon(FSkin.getImage(FSkinProp.ICO_QUEST_LIFE));
-        avatarArea.add(lblLife, "w 50%!, h 20px!, split 2");
-        avatarArea.add(lblPoison, "w 50%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 50%!, h " + LIFE_H + "px!, split 2");
+        avatarArea.add(lblPoison, "w 50%!, h " + LIFE_H + "px!, wrap");
     }
     private void removeLblPoison() {
         if (!lblPoison.isShowing()) {
@@ -408,7 +427,7 @@ public class VField implements IVDoc<CField> {
         }
         avatarArea.remove(lblPoison);
         avatarArea.remove(lblLife);
-        avatarArea.add(lblLife, "w 100%!, h 20px!, wrap");
+        avatarArea.add(lblLife, "w 100%!, h " + LIFE_H + "px!, wrap");
     }
 
     public void updateDetails() {

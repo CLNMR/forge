@@ -49,7 +49,7 @@ import forge.util.Localizer;
 import net.miginfocom.swing.MigLayout;
 
 public abstract class ItemView<T extends InventoryItem> {
-    private static final SkinColor BORDER_COLOR = FSkin.getColor(FSkin.Colors.CLR_TEXT);
+    private static final SkinColor BORDER_COLOR = FSkin.getColor(forge.toolbox.ModernTheme.ENABLED ? FSkin.Colors.CLR_BORDERS : FSkin.Colors.CLR_TEXT);
 
     // UniqueCards Options Added
     static final FSkin.SkinFont ROW_FONT = FSkin.getFont();

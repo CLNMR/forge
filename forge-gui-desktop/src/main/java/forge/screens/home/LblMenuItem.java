@@ -9,6 +9,8 @@ import java.awt.event.MouseEvent;
 import forge.gui.framework.ICDoc;
 import forge.gui.framework.ILocalRepaint;
 import forge.toolbox.FSkin;
+import forge.toolbox.ModernTheme;
+import javax.swing.border.EmptyBorder;
 import forge.toolbox.FSkin.SkinColor;
 import forge.toolbox.FSkin.SkinnedLabel;
 
@@ -40,6 +42,10 @@ public class LblMenuItem extends SkinnedLabel implements ILocalRepaint {
 
         this.setFont(FSkin.getRelativeFont(14));
         this.setForeground(FSkin.getColor(FSkin.Colors.CLR_TEXT));
+        if (ModernTheme.ENABLED) {
+            setText(doc0.getMenuTitle());
+            setBorder(new EmptyBorder(0, 30, 0, 10));
+        }
 
         this.addMouseListener(new MouseAdapter() {
             @Override
@@ -74,6 +80,21 @@ public class LblMenuItem extends SkinnedLabel implements ILocalRepaint {
 
     @Override
     public void paintComponent(Graphics g) {
+        if (ModernTheme.ENABLED) {
+            final Graphics2D g2 = ModernTheme.smooth(g.create());
+            final int w = getWidth();
+            final int h = getHeight();
+            if (selected) {
+                ModernTheme.fillRound(g2, ModernTheme.SURFACE_3, 8, 2, w - 16, h - 4, 6);
+                ModernTheme.fillRound(g2, ModernTheme.ACCENT, 8, 7, 3, h - 14, 1.5);
+            } else if (hovered) {
+                ModernTheme.fillRound(g2, ModernTheme.SURFACE_2, 8, 2, w - 16, h - 4, 6);
+            }
+            g2.dispose();
+            setForeground(selected || hovered ? ModernTheme.TEXT : ModernTheme.TEXT_DIM);
+            super.paintComponent(g);
+            return;
+        }
         final Graphics2D g2d = (Graphics2D) g.create();
         int w = getWidth();
         int h = getHeight();

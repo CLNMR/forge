@@ -470,6 +470,7 @@ public class FSkin {
 
             try {
                 color = bimPreferredSprite.getData().getBounds().contains(x0, y0) ? getColorFromPixel(bimPreferredSprite.getRGB(x0, y0)) : new Color(0, 0, 0, 0);
+                color = ModernTheme.skinColor(skinProp, color);
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -1075,7 +1076,14 @@ public class FSkin {
 
         private void updateFont() {
             try {
-                this.font = baseFont.deriveFont(this.style, this.size);
+                final boolean modern = ModernTheme.ENABLED && baseFont == ModernTheme.baseFont();
+                final int st = modern ? this.style & ~Font.ITALIC : this.style;
+                final Font bold = modern ? ModernTheme.boldFont() : null;
+                if (bold != null && (st & Font.BOLD) != 0) {
+                    this.font = bold.deriveFont(st & ~Font.BOLD, this.size);
+                } else {
+                    this.font = baseFont.deriveFont(st, this.size);
+                }
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -1335,12 +1343,17 @@ public class FSkin {
             defaultFontSize = FModel.getPreferences().getPrefInt(FPref.UI_DEFAULT_FONT_SIZE);
         }
         final Font systemFont = GuiUtils.getPreferredFont(FPref.UI_FONT_FAMILY);
-        SkinFont.setBaseFont(systemFont != null ? systemFont : GuiUtils.newFont(preferredDir + ForgeConstants.FONT_FILE));
+        final Font modernFont = ModernTheme.ENABLED ? ModernTheme.baseFont() : null;
+        SkinFont.setBaseFont(systemFont != null ? systemFont : modernFont != null ? modernFont : GuiUtils.newFont(preferredDir + ForgeConstants.FONT_FILE));
 
         // Put various images into map (except sprite and splash).
         // Exceptions handled inside method.
         SkinIcon.setIcon(FSkinProp.BG_TEXTURE, preferredDir + ForgeConstants.TEXTURE_BG_FILE);
         SkinIcon.setIcon(FSkinProp.BG_MATCH, preferredDir + ForgeConstants.MATCH_BG_FILE);
+        if (ModernTheme.ENABLED) {
+            SkinIcon.setIcon(FSkinProp.BG_TEXTURE, ModernTheme.textureBackground());
+            SkinIcon.setIcon(FSkinProp.BG_MATCH, ModernTheme.matchBackground());
+        }
         //daynight bg
         SkinIcon.setIcon(FSkinProp.BG_DAY, defaultDir + ForgeConstants.MATCH_BG_DAY_FILE);
         SkinIcon.setIcon(FSkinProp.BG_NIGHT, defaultDir + ForgeConstants.MATCH_BG_NIGHT_FILE);
@@ -1701,6 +1714,9 @@ public class FSkin {
                 setButtonLookAndFeel();
                 setToolTipLookAndFeel();
                 setTextEditLookAndFeel();
+                if (ModernTheme.ENABLED) {
+                    setModernLookAndFeel();
+                }
             }
             onInit = false;
         }
@@ -1808,6 +1824,130 @@ public class FSkin {
             UIManager.put("ToolTip.background", BACK_COLOR);
             UIManager.put("ToolTip.foreground", FORE_COLOR);
             UIManager.put("ToolTip.border", LINE_BORDER);
+        }
+
+        /** Flat dark defaults for every standard Swing component the modern theme does not paint itself. */
+        private void setModernLookAndFeel() {
+            final Color surface = ModernTheme.SURFACE;
+            final Color raised = ModernTheme.SURFACE_2;
+            final Color text = ModernTheme.TEXT;
+            final Color sel = ModernTheme.SELECTION;
+            final Border menuPad = BorderFactory.createEmptyBorder(7, 12, 7, 18);
+            UIManager.put("CheckBox.icon", new ModernTheme.CheckIcon(16));
+            UIManager.put("RadioButton.icon", new ModernTheme.RadioIcon(16));
+            UIManager.put("CheckBox.rollover", true);
+            UIManager.put("RadioButton.rollover", true);
+            UIManager.put("CheckBoxMenuItem.checkIcon", new ModernTheme.CheckIcon(14));
+            UIManager.put("RadioButtonMenuItem.checkIcon", new ModernTheme.RadioIcon(14));
+
+            UIManager.put("MenuBar.gradient", null);
+            UIManager.put("MenuBar.background", ModernTheme.BG);
+            UIManager.put("MenuBar.border", BorderFactory.createEmptyBorder());
+            for (final String k : new String[] {"Menu", "MenuItem", "CheckBoxMenuItem", "RadioButtonMenuItem"}) {
+                UIManager.put(k + ".background", raised);
+                UIManager.put(k + ".foreground", text);
+                UIManager.put(k + ".selectionBackground", sel);
+                UIManager.put(k + ".selectionForeground", text);
+                UIManager.put(k + ".acceleratorForeground", ModernTheme.TEXT_DIM);
+                UIManager.put(k + ".acceleratorSelectionForeground", text);
+                UIManager.put(k + ".border", menuPad);
+                UIManager.put(k + ".font", getFont(13).font);
+                UIManager.put(k + ".acceleratorFont", getFont(12).font);
+            }
+            UIManager.put("Menu.opaque", true);
+            UIManager.put("PopupMenu.background", raised);
+            UIManager.put("PopupMenu.border", BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(ModernTheme.LINE_STRONG), BorderFactory.createEmptyBorder(4, 0, 4, 0)));
+            UIManager.put("Separator.foreground", ModernTheme.LINE);
+            UIManager.put("Separator.background", raised);
+            UIManager.put("PopupMenuSeparator.foreground", ModernTheme.LINE);
+            UIManager.put("PopupMenuSeparator.background", raised);
+
+            UIManager.put("ToolTip.background", new Color(0x202836));
+            UIManager.put("ToolTip.foreground", text);
+            UIManager.put("ToolTip.border", BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(ModernTheme.LINE_STRONG), BorderFactory.createEmptyBorder(5, 8, 5, 8)));
+            UIManager.put("ToolTip.font", getFont(13).font);
+
+            UIManager.put("ComboBox.background", new Color(0x111720));
+            UIManager.put("ComboBox.foreground", text);
+            UIManager.put("ComboBox.selectionBackground", sel);
+            UIManager.put("ComboBox.selectionForeground", text);
+            UIManager.put("ComboBox.buttonBackground", raised);
+            UIManager.put("ComboBox.border", BorderFactory.createLineBorder(ModernTheme.LINE_STRONG));
+            UIManager.put("ComboBox.buttonShadow", ModernTheme.LINE);
+            UIManager.put("ComboBox.buttonDarkShadow", ModernTheme.TEXT_DIM);
+            UIManager.put("ComboBox.buttonHighlight", ModernTheme.SURFACE_3);
+
+            UIManager.put("List.background", surface);
+            UIManager.put("List.foreground", text);
+            UIManager.put("List.selectionBackground", sel);
+            UIManager.put("List.selectionForeground", text);
+            UIManager.put("Table.background", surface);
+            UIManager.put("Table.foreground", text);
+            UIManager.put("Table.selectionBackground", sel);
+            UIManager.put("Table.selectionForeground", text);
+            UIManager.put("Table.gridColor", ModernTheme.LINE);
+            UIManager.put("TableHeader.background", raised);
+            UIManager.put("TableHeader.foreground", ModernTheme.TEXT_DIM);
+
+            UIManager.put("Panel.background", ModernTheme.BG);
+            UIManager.put("OptionPane.background", surface);
+            UIManager.put("OptionPane.messageForeground", text);
+            UIManager.put("Label.foreground", text);
+            UIManager.put("TextField.background", new Color(0x111720));
+            UIManager.put("TextField.foreground", text);
+            UIManager.put("TextField.caretForeground", text);
+            UIManager.put("TextField.selectionBackground", sel);
+            UIManager.put("TextField.selectionForeground", text);
+            UIManager.put("TextField.border", new ModernTheme.FieldBorder(3, 9, 3, 9));
+            UIManager.put("FormattedTextField.background", new Color(0x111720));
+            UIManager.put("FormattedTextField.foreground", text);
+            UIManager.put("FormattedTextField.border", new ModernTheme.FieldBorder(3, 9, 3, 9));
+            UIManager.put("TextArea.background", new Color(0x111720));
+            UIManager.put("TextArea.foreground", text);
+            UIManager.put("TextArea.selectionBackground", sel);
+            UIManager.put("TextPane.background", surface);
+            UIManager.put("EditorPane.background", surface);
+            UIManager.put("Spinner.background", new Color(0x111720));
+            UIManager.put("Spinner.border", new ModernTheme.FieldBorder(1, 4, 1, 1));
+            UIManager.put("Slider.background", ModernTheme.BG);
+            UIManager.put("Slider.foreground", ModernTheme.ACCENT);
+            UIManager.put("Slider.focus", ModernTheme.BG);
+            UIManager.put("ProgressBar.background", raised);
+            UIManager.put("ProgressBar.foreground", ModernTheme.ACCENT);
+            UIManager.put("ProgressBar.selectionBackground", text);
+            UIManager.put("ProgressBar.selectionForeground", ModernTheme.ON_ACCENT);
+            UIManager.put("ProgressBar.border", BorderFactory.createEmptyBorder());
+            UIManager.put("Button.background", raised);
+            UIManager.put("Button.foreground", text);
+            UIManager.put("Button.select", ModernTheme.SURFACE_3);
+            UIManager.put("Button.border", BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(ModernTheme.LINE_STRONG), BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+            UIManager.put("Button.focus", new Color(0, 0, 0, 0));
+            UIManager.put("ScrollPane.background", ModernTheme.BG);
+            UIManager.put("ScrollPane.border", BorderFactory.createEmptyBorder());
+            UIManager.put("Viewport.background", ModernTheme.BG);
+            UIManager.put("SplitPane.background", ModernTheme.BG);
+            UIManager.put("SplitPane.dividerSize", 6);
+            UIManager.put("SplitPaneDivider.border", BorderFactory.createEmptyBorder());
+            UIManager.put("TabbedPane.selected", ModernTheme.SURFACE_3);
+            UIManager.put("TabbedPane.unselectedBackground", ModernTheme.SURFACE);
+            UIManager.put("TabbedPane.background", ModernTheme.SURFACE);
+            UIManager.put("TabbedPane.foreground", text);
+            UIManager.put("TabbedPane.contentAreaColor", ModernTheme.SURFACE);
+            UIManager.put("TabbedPane.borderHightlightColor", ModernTheme.LINE);
+            UIManager.put("TabbedPane.darkShadow", ModernTheme.LINE);
+            UIManager.put("TabbedPane.light", ModernTheme.LINE);
+            UIManager.put("TabbedPane.highlight", ModernTheme.LINE);
+            UIManager.put("TabbedPane.shadow", ModernTheme.LINE);
+            UIManager.put("TabbedPane.focus", ModernTheme.SURFACE_3);
+            UIManager.put("TabbedPane.tabInsets", new java.awt.Insets(6, 14, 6, 14));
+            UIManager.put("Tree.background", surface);
+            UIManager.put("Tree.textBackground", surface);
+            UIManager.put("Tree.textForeground", text);
+            UIManager.put("Tree.selectionBackground", sel);
+            UIManager.put("Tree.selectionForeground", text);
         }
 
         private void setTextEditLookAndFeel() {
@@ -2421,6 +2561,23 @@ public class FSkin {
 
             @Override
             protected void paintThumb(final Graphics g, final JComponent c, final Rectangle thumbBounds) {
+                if (ModernTheme.ENABLED) {
+                    if (thumbBounds.isEmpty()) {
+                        return;
+                    }
+                    final Graphics2D g2 = ModernTheme.smooth(g.create());
+                    final int pad = hovered ? 3 : 4;
+                    final Color col = hovered || isDragging ? new Color(0x5A687D) : new Color(0x3A475B);
+                    if (vertical) {
+                        final double w = thumbBounds.width - pad * 2;
+                        ModernTheme.fillRound(g2, col, thumbBounds.x + pad, thumbBounds.y + 2, w, thumbBounds.height - 4, w / 2);
+                    } else {
+                        final double h = thumbBounds.height - pad * 2;
+                        ModernTheme.fillRound(g2, col, thumbBounds.x + 2, thumbBounds.y + pad, thumbBounds.width - 4, h, h / 2);
+                    }
+                    g2.dispose();
+                    return;
+                }
                 int x = thumbBounds.x;
                 int y = thumbBounds.y;
                 int width = thumbBounds.width - 1;

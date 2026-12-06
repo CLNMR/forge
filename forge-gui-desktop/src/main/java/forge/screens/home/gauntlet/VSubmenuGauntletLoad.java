@@ -84,7 +84,7 @@ public enum VSubmenuGauntletLoad implements IVSubmenu<CSubmenuGauntletLoad> {
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblTitle, "w 98%!, h 30px!, gap 1% 0 15px 15px");
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(lblDesc, "ax center, gap 0 0 0 5px");
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(scrLoad, "w 98%!, gap 1% 0 5px 20px, pushy, growy");
-        VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(btnStart, "w 98%!, ax center, gap 1% 0 20px 20px");
+        VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().add(btnStart, forge.toolbox.ModernTheme.ENABLED ? "w 200px!, h 48px!, ax center, gap 0 0 20px 20px" : "w 98%!, ax center, gap 1% 0 20px 20px");
 
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().repaintSelf();
         VHomeUI.SINGLETON_INSTANCE.getPnlDisplay().revalidate();

@@ -35,6 +35,10 @@ public final class DragTab extends SkinnedLabel implements ILocalRepaint {
         setSelected(false);
         setBorder(new EmptyBorder(2, 5, 2, 5));
         this.setForeground(FSkin.getColor(FSkin.Colors.CLR_TEXT));
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            setBorder(new EmptyBorder(2, 10, 2, 10));
+            setFont(FSkin.getBoldFont(13));
+        }
 
         this.addMouseListener(SRearrangingUtil.getRearrangeClickEvent());
         this.addMouseMotionListener(SRearrangingUtil.getRearrangeDragEvent());
@@ -100,6 +104,23 @@ public final class DragTab extends SkinnedLabel implements ILocalRepaint {
 
     @Override
     public void paintComponent(final Graphics g) {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            final java.awt.Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
+            final int w = getWidth();
+            final int h = getHeight();
+            if (selected) {
+                forge.toolbox.ModernTheme.fillRound(g2, forge.toolbox.ModernTheme.SURFACE, 0, 0, w, h + 8, 6);
+                forge.toolbox.ModernTheme.fillRound(g2, forge.toolbox.ModernTheme.ACCENT, 8, h - 2, w - 16, 2, 1);
+            }
+            if (flashIntensity > 0f) {
+                g2.setColor(new Color(1f, 0.2f, 0.2f, flashIntensity * 0.8f));
+                g2.fillRoundRect(0, 0, w, h + 8, 12, 12);
+            }
+            g2.dispose();
+            setForeground(selected ? forge.toolbox.ModernTheme.TEXT : forge.toolbox.ModernTheme.TEXT_DIM);
+            super.paintComponent(g);
+            return;
+        }
         if (!selected) {
             FSkin.setGraphicsColor(g, FSkin.getColor(FSkin.Colors.CLR_INACTIVE));
             g.fillRoundRect(0, 0, getWidth() - 1, getHeight() * 2, 6, 6);

@@ -67,6 +67,7 @@ import forge.screens.home.settings.VSubmenuReleaseNotes;
 import forge.toolbox.FLabel;
 import forge.toolbox.FScrollPanel;
 import forge.toolbox.FSkin;
+import forge.toolbox.ModernTheme;
 import forge.toolbox.FSkin.SkinColor;
 import forge.toolbox.FSkin.SkinnedPanel;
 import forge.util.Localizer;
@@ -112,15 +113,21 @@ public enum VHomeUI implements IVTopLevelUI {
         final JPanel pnlMainMenu = new JPanel(new MigLayout("w 200px!, ax center, insets 0, gap 0, wrap"));
         pnlMainMenu.setOpaque(false);
 
-        final int logoSize = 170;
-        final int logoBottomGap = 4;
-        final int howToPlayHeight = 28;
-        final int pnlMainMenuHeight = logoSize + logoBottomGap + howToPlayHeight + logoBottomGap;
+        final int logoSize = ModernTheme.ENABLED ? 64 : 170;
+        final int logoBottomGap = ModernTheme.ENABLED ? 10 : 4;
+        final int howToPlayHeight = ModernTheme.ENABLED ? 34 : 28;
+        final int pnlMainMenuHeight = logoSize + logoBottomGap + howToPlayHeight + logoBottomGap + (ModernTheme.ENABLED ? 18 : 0);
 
+        if (ModernTheme.ENABLED) {
+            lblLogo = new Wordmark();
+            pnlMainMenu.add(lblLogo, "w 200px!, h " + logoSize + "px!, gap 0 0 8px " + logoBottomGap + "px");
+            pnlMainMenu.add(lblHowToPlay, "w 168px!, h " + howToPlayHeight + "px!, gap 0 4px 0 " + (logoBottomGap + 8) + "px");
+        } else {
         pnlMainMenu.add(lblLogo, "w " + logoSize + "px!, h " + logoSize +
                 "px!, gap 0 4px 0 " + logoBottomGap + "px");
         pnlMainMenu.add(lblHowToPlay, "w " + logoSize + "px!, h " + howToPlayHeight +
                 "px!, gap 0 4px 0 " + logoBottomGap + "px");
+        }
         pnlMenu.add(pnlMainMenu);
         
         pnlSubmenus = new FScrollPanel(new MigLayout("insets 0, gap 0, wrap, hidemode 3"), true,
@@ -175,13 +182,13 @@ public enum VHomeUI implements IVTopLevelUI {
         for (final IVSubmenu<? extends ICDoc> item : allSubmenus) {
             allSubmenuLabels.put(item.getItemEnum(), new LblMenuItem(item));
             allGroupPanels.get(item.getGroupEnum()).add(
-                    allSubmenuLabels.get(item.getItemEnum()), "w 100%!, h 30px!, gap 0 0 1px 1px");
+                    allSubmenuLabels.get(item.getItemEnum()), ModernTheme.ENABLED ? "w 100%!, h 34px!, gap 0 0 0 0" : "w 100%!, h 30px!, gap 0 0 1px 1px");
         }
 
         // For each group: add its title, then its panel, then "click" if necessary.
         for (final EMenuGroup e : allGroupPanels.keySet()) {
             allGroupLabels.put(e, new LblGroup(e));
-            pnlSubmenus.add(allGroupLabels.get(e), "w 100%!, h 30px!, gap 0 0 3px 3px");
+            pnlSubmenus.add(allGroupLabels.get(e), ModernTheme.ENABLED ? "w 100%!, h 36px!, gap 0 0 2px 0" : "w 100%!, h 30px!, gap 0 0 3px 3px");
             pnlSubmenus.add(allGroupPanels.get(e), "w 100%!, gap 0 0 0 0");
 
             // Expand groups expanded from previous session
@@ -191,7 +198,11 @@ public enum VHomeUI implements IVTopLevelUI {
         }
 
         pnlMenu.add(pnlSubmenus, "w 100%!, h 100% - " + pnlMainMenuHeight + "px!");
-        pnlDisplay.setBackground(l00.alphaColor(100));
+        if (ModernTheme.ENABLED) {
+            pnlDisplay.setBackground(ModernTheme.BG);
+        } else {
+            pnlDisplay.setBackground(l00.alphaColor(100));
+        }
     }
 
     /** @return {@link javax.swing.JPanel} */
@@ -272,6 +283,41 @@ public enum VHomeUI implements IVTopLevelUI {
         }
     }
 
+    /** The app's name set as a wordmark, with a small gold mark: replaces the big skin logo in the modern UI. */
+    private static class Wordmark extends JLabel {
+        @Override
+        protected void paintComponent(final Graphics g) {
+            final Graphics2D g2 = ModernTheme.smooth(g.create());
+            final int h = getHeight();
+            final int s = 34;
+            final int x = 20;
+            final int y = (h - s) / 2;
+            g2.setPaint(new java.awt.GradientPaint(x, y, ModernTheme.ACCENT_HI, x + s, y + s, ModernTheme.ACCENT_LO));
+            g2.fill(new java.awt.geom.RoundRectangle2D.Double(x, y, s, s, 10, 10));
+            // an anvil silhouette
+            g2.setColor(ModernTheme.ON_ACCENT);
+            final double u = s / 34.0;
+            final java.awt.geom.Path2D.Double anvil = new java.awt.geom.Path2D.Double();
+            anvil.moveTo(x + 5 * u, y + 11 * u);
+            anvil.lineTo(x + 29 * u, y + 11 * u);
+            anvil.lineTo(x + 29 * u, y + 15 * u);
+            anvil.lineTo(x + 22 * u, y + 17 * u);
+            anvil.lineTo(x + 21 * u, y + 21 * u);
+            anvil.lineTo(x + 25 * u, y + 25 * u);
+            anvil.lineTo(x + 9 * u, y + 25 * u);
+            anvil.lineTo(x + 13 * u, y + 21 * u);
+            anvil.lineTo(x + 12 * u, y + 17 * u);
+            anvil.lineTo(x + 8 * u, y + 15 * u);
+            anvil.closePath();
+            g2.fill(anvil);
+            g2.setFont(FSkin.getBoldFont(22).getBaseFont());
+            final java.awt.FontMetrics fm = g2.getFontMetrics();
+            g2.setColor(ModernTheme.TEXT);
+            g2.drawString("Forge", x + s + 12, (h - fm.getHeight()) / 2 + fm.getAscent());
+            g2.dispose();
+        }
+    }
+
     private class PnlMenu extends JPanel {
         private final SkinColor d80 = clrTheme.stepColor(-80);
 
@@ -283,6 +329,13 @@ public enum VHomeUI implements IVTopLevelUI {
         @Override
         public void paintComponent(Graphics g) {
             super.paintComponent(g);
+            if (ModernTheme.ENABLED) {
+                g.setColor(ModernTheme.SURFACE);
+                g.fillRect(0, 0, getWidth(), getHeight());
+                g.setColor(ModernTheme.LINE);
+                g.fillRect(getWidth() - 1, 0, 1, getHeight());
+                return;
+            }
             final LblMenuItem lblSelected = CHomeUI.SINGLETON_INSTANCE.getLblSelected();
             final FScrollPanel scrollPanel = VHomeUI.SINGLETON_INSTANCE.getPnlSubmenus();
             final Graphics2D g2d = (Graphics2D) g.create();

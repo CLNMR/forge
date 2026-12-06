@@ -164,7 +164,25 @@ public class ViewWinLose implements IWinLoseView<FButton> {
         pnlCustom.setLayout(new MigLayout("insets 0, wrap, ax center, ay center"));
 
         final boolean customIsPopulated = control.populateCustomPanel();
-        if (customIsPopulated) {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // the result sits on one card in the middle of a darkened board
+            final JPanel card = new JPanel(new MigLayout("insets 28 36 24 36, wrap, ax center")) {
+                @Override
+                protected void paintComponent(final java.awt.Graphics g) {
+                    forge.toolbox.ModernTheme.paintCard(g, 0, 0, getWidth(), getHeight(), new Color(0x151B24));
+                }
+            };
+            card.setOpaque(false);
+            card.add(pnlLeft, "w 460px!");
+            overlay.setLayout(new MigLayout("insets 0, fill"));
+            if (customIsPopulated) {
+                overlay.add(card, "ax right, ay center, gapright 24px");
+                overlay.add(pnlRight, "w 55%!, h 90%!, ay center");
+                pnlRight.add(scrCustom, "w 100%!, h 100%!");
+            } else {
+                overlay.add(card, "ax center, ay center");
+            }
+        } else if (customIsPopulated) {
             overlay.add(pnlLeft, "w 40%!, h 100%!");
             overlay.add(pnlRight, "w 60%!, h 100%!");
             pnlRight.add(scrCustom, "w 100%!, h 100%!");
@@ -183,7 +201,15 @@ public class ViewWinLose implements IWinLoseView<FButton> {
         final JPanel pnlButtons = new JPanel(new MigLayout("insets 0, wrap, ax center"));
         pnlButtons.setOpaque(false);
 
-        final String constraints = "w 300px!, h 50px!, gap 0 0 20px 0";
+        final String constraints = forge.toolbox.ModernTheme.ENABLED ? "w 300px!, h 46px!, gap 0 0 12px 0" : "w 300px!, h 50px!, gap 0 0 20px 0";
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            (puzzle || replay || !btnContinue.isEnabled() ? btnRestart : btnContinue).setPrimary(true);
+            btnContinue.setFont(FSkin.getRelativeBoldFont(16));
+            btnRestart.setFont(FSkin.getRelativeBoldFont(16));
+            btnQuit.setFont(FSkin.getRelativeBoldFont(16));
+            lblStats.setFont(FSkin.getRelativeBoldFont(20));
+            lblStats.setForeground(forge.toolbox.ModernTheme.ACCENT);
+        }
         if (!replay) {
             if (!puzzle) {
                 pnlButtons.add(btnContinue, constraints);

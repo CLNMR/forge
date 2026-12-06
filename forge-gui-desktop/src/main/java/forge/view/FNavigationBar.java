@@ -33,6 +33,7 @@ import forge.menus.LayoutMenu;
 import forge.toolbox.FButton;
 import forge.toolbox.FDigitalClock;
 import forge.toolbox.FSkin;
+import forge.toolbox.ModernTheme;
 import forge.toolbox.FSkin.SkinColor;
 import forge.toolbox.FSkin.SkinnedLabel;
 import forge.util.Localizer;
@@ -59,11 +60,15 @@ public class FNavigationBar extends FTitleBarBase {
 
     public FNavigationBar(final FFrame f) {
         super(f);
-        this.setBorder(new FSkin.MatteSkinBorder(0, 0, 2, 0, bottomEdgeColor));
+        if (ModernTheme.ENABLED) {
+            this.setBorder((javax.swing.border.Border) null);
+        } else {
+            this.setBorder(new FSkin.MatteSkinBorder(0, 0, 2, 0, bottomEdgeColor));
+        }
         this.setLocation(0, -visibleHeight); //hide by default
         this.setPreferredSize(new Dimension(this.owner.getWidth(), visibleHeight));
         btnForge.setFocusable(false);
-        btnForge.setPreferredSize(new Dimension(100, 23));
+        btnForge.setPreferredSize(ModernTheme.ENABLED ? new Dimension(88, 28) : new Dimension(100, 23));
         btnForge.setForeground(foreColor);
         clock.setForeground(foreColor);
         addControls();
@@ -89,8 +94,8 @@ public class FNavigationBar extends FTitleBarBase {
     @Override
     protected void addControls() {
         add(btnForge);
-        layout.putConstraint(SpringLayout.WEST, btnForge, 1, SpringLayout.WEST, this);
-        layout.putConstraint(SpringLayout.SOUTH, btnForge, -1, SpringLayout.SOUTH, this);
+        layout.putConstraint(SpringLayout.WEST, btnForge, ModernTheme.ENABLED ? 8 : 1, SpringLayout.WEST, this);
+        layout.putConstraint(SpringLayout.SOUTH, btnForge, ModernTheme.ENABLED ? -5 : -1, SpringLayout.SOUTH, this);
         addForgeButtonListeners();
 
         addNavigationTab(FScreen.HOME_SCREEN);
@@ -113,9 +118,9 @@ public class FNavigationBar extends FTitleBarBase {
         if (tabs.size() == 0) {
             tab.setSelected(true);
             selectedTab = tab;
-            layout.putConstraint(SpringLayout.WEST, tab, 1, SpringLayout.EAST, btnForge);
+            layout.putConstraint(SpringLayout.WEST, tab, ModernTheme.ENABLED ? 12 : 1, SpringLayout.EAST, btnForge);
         } else {
-            layout.putConstraint(SpringLayout.WEST, tab, 1, SpringLayout.EAST, tabs.get(tabs.size() - 1));
+            layout.putConstraint(SpringLayout.WEST, tab, ModernTheme.ENABLED ? 4 : 1, SpringLayout.EAST, tabs.get(tabs.size() - 1));
         }
         layout.putConstraint(SpringLayout.SOUTH, tab, 0, SpringLayout.SOUTH, this);
         tabs.add(tab);
@@ -390,13 +395,22 @@ public class FNavigationBar extends FTitleBarBase {
                 setLayout(tabLayout);
                 add(btnClose);
                 tabLayout.putConstraint(SpringLayout.WEST, btnClose, 4, SpringLayout.EAST, this);
-                tabLayout.putConstraint(SpringLayout.SOUTH, btnClose, -2, SpringLayout.SOUTH, this);
+                if (ModernTheme.ENABLED) {
+                    tabLayout.putConstraint(SpringLayout.VERTICAL_CENTER, btnClose, 0, SpringLayout.VERTICAL_CENTER, this);
+                } else {
+                    tabLayout.putConstraint(SpringLayout.SOUTH, btnClose, -2, SpringLayout.SOUTH, this);
+                }
             }
             else {
                 btnClose = null;
                 closeButtonOffset = 0;
             }
+            if (ModernTheme.ENABLED) {
+                setBorder(new EmptyBorder(9, 12, 10, 12 + closeButtonOffset));
+                setIconTextGap(8);
+            } else {
             setBorder(new EmptyBorder(2, 3, 2, 7 + closeButtonOffset));
+            }
 
             addMouseListener(new MouseAdapter() {
                 @Override
@@ -460,7 +474,11 @@ public class FNavigationBar extends FTitleBarBase {
         @Override
         public void repaintSelf() {
             final Dimension d = this.getSize();
+            if (ModernTheme.ENABLED) {
+                this.setForeground(this.selected || this.hovered ? ModernTheme.TEXT : ModernTheme.TEXT_DIM);
+            } else {
             this.setForeground(this.selected ? bottomEdgeColor.getHighContrastColor() : (this.hovered ? foreColor : foreColor.alphaColor(unhoveredAlpha)));
+            }
             repaint(0, 0, d.width, d.height);
             if (btnClose != null) {
                 btnClose.repaintSelf();
@@ -469,6 +487,20 @@ public class FNavigationBar extends FTitleBarBase {
 
         @Override
         public void paintComponent(final Graphics g) {
+            if (ModernTheme.ENABLED) {
+                final Graphics2D g2 = ModernTheme.smooth(g.create());
+                final int w = getWidth();
+                final int h = getHeight();
+                if (this.hovered && !this.selected) {
+                    ModernTheme.fillRound(g2, ModernTheme.SURFACE_2, 0, 5, w, h - 10, 6);
+                }
+                if (this.selected) {
+                    ModernTheme.fillRound(g2, ModernTheme.ACCENT, 10, h - 3, w - 20, 3, 1.5);
+                }
+                g2.dispose();
+                super.paintComponent(g);
+                return;
+            }
             final Graphics2D g2d = (Graphics2D)g;
             final int width = getWidth() - 1;
             final int height = visibleHeight - 1;
@@ -547,7 +579,11 @@ public class FNavigationBar extends FTitleBarBase {
             public void paintComponent(final Graphics g) {
                 super.paintComponent(g);
 
-                if (hovered) {
+                if (ModernTheme.ENABLED && hovered) {
+                    final Graphics2D g3 = ModernTheme.smooth(g.create());
+                    ModernTheme.fillRound(g3, pressed ? ModernTheme.SURFACE_2 : ModernTheme.SURFACE_3, 0, 0, getWidth(), getHeight(), 4);
+                    g3.dispose();
+                } else if (hovered) {
                     if (pressed) {
                         FSkin.setGraphicsColor(g, backColor.stepColor(-40));
                         g.fillRect(0, 0, getWidth(), getHeight());
@@ -567,6 +603,14 @@ public class FNavigationBar extends FTitleBarBase {
                 final int y2 = getHeight() - offset - 1;
 
                 final Graphics2D g2d = (Graphics2D) g;
+                if (ModernTheme.ENABLED) {
+                    ModernTheme.smooth(g2d);
+                    g2d.setColor(NavigationTab.this.isEnabled() ? NavigationTab.this.getForeground() : ModernTheme.TEXT_FAINT);
+                    g2d.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2d.drawLine(x1 + 1, y1 + 1, x2 - 1, y2 - 1);
+                    g2d.drawLine(x2 - 1, y1 + 1, x1 + 1, y2 - 1);
+                    return;
+                }
                 SkinColor iconColor = NavigationTab.this.getSkin().getForeground();
                 if (!NavigationTab.this.isEnabled()) {
                     iconColor = iconColor.alphaColor(100);

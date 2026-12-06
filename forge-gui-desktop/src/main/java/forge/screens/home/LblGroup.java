@@ -11,6 +11,7 @@ import forge.gui.framework.ILocalRepaint;
 import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
 import forge.toolbox.FSkin;
+import forge.toolbox.ModernTheme;
 import forge.toolbox.FSkin.SkinColor;
 import forge.toolbox.FSkin.SkinnedLabel;
 
@@ -24,6 +25,7 @@ public class LblGroup extends SkinnedLabel implements ILocalRepaint {
     private static EMenuGroup activeMenuGroup = null;
         
     private boolean hovered = false;
+    private EMenuGroup group;
 
     private final SkinColor clrTheme = FSkin.getColor(FSkin.Colors.CLR_THEME);
     private final SkinColor l20 = clrTheme.stepColor(20);
@@ -43,6 +45,12 @@ public class LblGroup extends SkinnedLabel implements ILocalRepaint {
 
         this.setFont(FSkin.getRelativeBoldFont(14));
         this.setForeground(FSkin.getColor(FSkin.Colors.CLR_TEXT));
+        if (ModernTheme.ENABLED) {
+            setText(e0.getTitle());
+            setFont(FSkin.getRelativeBoldFont(13));
+            setBorder(new javax.swing.border.EmptyBorder(0, 18, 0, 10));
+        }
+        this.group = e0;
 
         this.addMouseListener(new MouseAdapter() {
             @Override
@@ -105,6 +113,7 @@ public class LblGroup extends SkinnedLabel implements ILocalRepaint {
                 }
 
                 FModel.getPreferences().save();
+                repaint();
                 break;
             }
         }
@@ -116,8 +125,43 @@ public class LblGroup extends SkinnedLabel implements ILocalRepaint {
         repaint(0, 0, d.width, d.height);
     }
 
+    private boolean isExpanded() {
+        if (getParent() == null) {
+            return false;
+        }
+        for (final Component c : getParent().getComponents()) {
+            if (c.getName() != null && c.getName().equals(group.toString())) {
+                return c.isVisible();
+            }
+        }
+        return false;
+    }
+
     @Override
     public void paintComponent(Graphics g) {
+        if (ModernTheme.ENABLED) {
+            final Graphics2D g2 = ModernTheme.smooth(g.create());
+            final int w = getWidth();
+            final int h = getHeight();
+            if (hovered) {
+                ModernTheme.fillRound(g2, ModernTheme.SURFACE_2, 8, 2, w - 16, h - 4, 6);
+            }
+            // chevron: right when collapsed, down when expanded
+            final boolean open = isExpanded();
+            g2.setColor(hovered ? ModernTheme.TEXT : ModernTheme.TEXT_FAINT);
+            g2.setStroke(new java.awt.BasicStroke(1.6f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            final int cx = w - 26;
+            final int cy = h / 2;
+            if (open) {
+                g2.drawPolyline(new int[] {cx - 4, cx, cx + 4}, new int[] {cy - 2, cy + 2, cy - 2}, 3);
+            } else {
+                g2.drawPolyline(new int[] {cx - 2, cx + 2, cx - 2}, new int[] {cy - 4, cy, cy + 4}, 3);
+            }
+            g2.dispose();
+            setForeground(open || hovered ? ModernTheme.TEXT : ModernTheme.TEXT_DIM);
+            super.paintComponent(g);
+            return;
+        }
         final Graphics2D g2d = (Graphics2D) g.create();
 
         if (this.hovered) {
