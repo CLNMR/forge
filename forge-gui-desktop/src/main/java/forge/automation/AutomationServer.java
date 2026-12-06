@@ -249,7 +249,7 @@ public final class AutomationServer {
                 "  type text=T",
                 "  home doc=HOME_CONSTRUCTED      open a Home screen submenu (EDocID name; list with doc=?)",
                 "  screen name=WORKSHOP_SCREEN    switch to an FScreen constant (list with name=?)",
-                "  size w=W h=H [x=X y=Y]          resize (and move) the main window",
+                "  size w=W h=H                    resize the main window",
                 "  close [window=N]                close a dialog window",
                 "  invoke class=C method=M         call a static no-arg method (or SINGLETON_INSTANCE method)",
                 "  select text=T [match=contains] [double=1]  select the first list/table/combo row whose text matches",
@@ -780,11 +780,8 @@ public final class AutomationServer {
             final Frame f = forge.view.FView.SINGLETON_INSTANCE.getFrame();
             f.setExtendedState(Frame.NORMAL);
             f.setSize(intArg(q, "w", 1600), intArg(q, "h", 1000));
-            if (q.containsKey("x") || q.containsKey("y")) {
-                f.setLocation(intArg(q, "x", f.getX()), intArg(q, "y", f.getY()));
-            }
             f.validate();
-            return "size " + f.getWidth() + "x" + f.getHeight() + " at " + f.getX() + "," + f.getY();
+            return "size " + f.getWidth() + "x" + f.getHeight();
         });
         settle(500);
         return r;
