@@ -95,8 +95,12 @@ public class PnlDraftEvent extends JPanel {
 
 		Graphics2D g2d = (Graphics2D) g.create();
 
-		FSkin.setGraphicsGradientPaint(g2d, 0, 0, clr3, (int) (getWidth() * 0.75), 0, clr2);
-		g2d.fillRect(0, 0, (int) (getWidth() * 0.75), getHeight());
+		if (forge.toolbox.ModernTheme.ENABLED) {
+			forge.toolbox.ModernTheme.paintCard(g2d, 0, 0, getWidth(), getHeight(), new Color(0x151B24));
+		} else {
+			FSkin.setGraphicsGradientPaint(g2d, 0, 0, clr3, (int) (getWidth() * 0.75), 0, clr2);
+			g2d.fillRect(0, 0, (int) (getWidth() * 0.75), getHeight());
+		}
 
 		g2d.dispose();
 

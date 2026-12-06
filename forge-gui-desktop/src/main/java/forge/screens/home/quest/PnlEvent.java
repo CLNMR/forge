@@ -114,8 +114,12 @@ class PnlEvent extends JPanel {
     public void paintComponent(final Graphics g) {
 
         Graphics2D g2d = (Graphics2D) g.create();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            forge.toolbox.ModernTheme.paintCard(g2d, 0, 0, getWidth(), getHeight(), new Color(0x151B24));
+        } else {
         FSkin.setGraphicsGradientPaint(g2d, 0, 0, clr3, getWidth(), 0, clr2);
         g2d.fillRect(0, 0, getWidth(), getHeight());
+        }
 
         // Padding here
         g2d.translate(5, 5);

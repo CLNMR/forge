@@ -72,7 +72,7 @@ public class VDock implements IVDoc<CDock> {
     private static final Color PRESSED_BG = new Color(24, 24, 24);
     private static final Color EDGE_LIGHT = new Color(255, 255, 255, 150);
     private static final Color EDGE_DARK = new Color(0, 0, 0, 170);
-    private static final Dimension BUTTON_SIZE = new Dimension(30, 30);
+    private static final Dimension BUTTON_SIZE = forge.toolbox.ModernTheme.ENABLED ? new Dimension(30, 30) : new Dimension(30, 30);
 
     final Localizer localizer = Localizer.getInstance();
     private DragCell parentCell;
@@ -93,7 +93,7 @@ public class VDock implements IVDoc<CDock> {
     @Override
     public void populate() {
         final JPanel pnl = parentCell.getBody();
-        pnl.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        pnl.setLayout(forge.toolbox.ModernTheme.ENABLED ? new FlowLayout(FlowLayout.CENTER, 8, 5) : new FlowLayout(FlowLayout.CENTER, 10, 10));
 
         state = loadLayout();
         installInteractionHandlers(pnl);
@@ -629,6 +629,27 @@ public class VDock implements IVDoc<CDock> {
             final boolean enabled = isEnabled();
             final boolean pressed = enabled && (this.armedPress || this.displayState == DisplayState.PRESSED);
             final boolean raised = enabled && !pressed && this.displayState == DisplayState.RAISED;
+
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                final Graphics2D t = forge.toolbox.ModernTheme.smooth(g.create());
+                if (pressed) {
+                    forge.toolbox.ModernTheme.fillRound(t, new java.awt.Color(0x243650), 0.5, 0.5, width - 1, height - 1, 6);
+                    forge.toolbox.ModernTheme.strokeRound(t, new java.awt.Color(0x3F6AA8), 0.5, 0.5, width - 1, height - 1, 6, 1f);
+                } else if (raised) {
+                    forge.toolbox.ModernTheme.fillRound(t, forge.toolbox.ModernTheme.SURFACE_2, 0.5, 0.5, width - 1, height - 1, 6);
+                    forge.toolbox.ModernTheme.strokeRound(t, forge.toolbox.ModernTheme.LINE, 0.5, 0.5, width - 1, height - 1, 6, 1f);
+                } else {
+                    forge.toolbox.ModernTheme.strokeRound(t, enabled ? forge.toolbox.ModernTheme.LINE : new java.awt.Color(0x1A212B), 0.5, 0.5, width - 1, height - 1, 6, 1f);
+                }
+                t.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                if (!enabled) {
+                    t.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+                }
+                final int pad = Math.max(3, width / 7);
+                FSkin.drawImage(t, this.img, pad, pad, width - pad * 2, height - pad * 2);
+                t.dispose();
+                return;
+            }
 
             if (pressed) {
                 g.setColor(PRESSED_BG);

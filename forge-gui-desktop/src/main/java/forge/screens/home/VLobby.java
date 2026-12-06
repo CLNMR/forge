@@ -55,7 +55,7 @@ public class VLobby implements ILobbyView {
     private static final int EVENT_BTN_WIDTH = 200;
     private static final int EVENT_BTN_HEIGHT = 50;
     private static final int START_ROW_LABEL_WIDTH = 150;
-    private static final int START_ROW_COMBO_WIDTH = 50;
+    private static final int START_ROW_COMBO_WIDTH = forge.toolbox.ModernTheme.ENABLED ? 64 : 50;
     private static final int START_ROW_GAMES_WIDTH = START_ROW_LABEL_WIDTH + START_ROW_COMBO_WIDTH;
     private static final int COMMANDER_BRACKET_SIDE_WIDTH = START_ROW_LABEL_WIDTH * 2 + START_ROW_COMBO_WIDTH;
     private static final int COMMANDER_GAMES_SIDE_WIDTH = COMMANDER_BRACKET_SIDE_WIDTH + START_ROW_GAMES_WIDTH;

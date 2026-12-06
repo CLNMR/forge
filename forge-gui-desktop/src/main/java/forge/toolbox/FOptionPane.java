@@ -218,7 +218,7 @@ public class FOptionPane extends FDialog {
 
         int width = this.getWidth();
         final int gapBetween = 3;
-        final int buttonHeight = 26;
+        final int buttonHeight = ModernTheme.ENABLED ? 34 : 26;
         final int buttonWidth = Math.max(maxTextWidth + btnMeasure.getMargin().left + btnMeasure.getMargin().right, 120); //account for margins and enforce minimum width
         final int dx = buttonWidth + gapBetween;
         final int totalButtonWidth = dx * optionCount - gapBetween;
@@ -266,6 +266,9 @@ public class FOptionPane extends FDialog {
             });
             if (option == defaultOption) {
                 this.setDefaultFocus(btn);
+                if (ModernTheme.ENABLED) {
+                    btn.setPrimary(true);
+                }
             }
             this.add(btn, "x " + x + ", w " + buttonWidth + ", h " + buttonHeight);
             x += dx;
@@ -277,7 +280,7 @@ public class FOptionPane extends FDialog {
                 prompt.setPreferredSize(new Dimension(width - 2 * padding, prompt.getPreferredSize().height));
         }
 
-        this.setSize(width, this.getHeight() + buttonHeight); //resize dialog again to account for buttons
+        this.setSize(width, this.getHeight() + buttonHeight + (ModernTheme.ENABLED ? padding + 2 : 0)); //resize dialog again to account for buttons
     }
 
     @Override

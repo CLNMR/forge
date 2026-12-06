@@ -1,0 +1,66 @@
+# Modern desktop UI and UI automation
+
+This branch restyles the desktop client and adds a small automation server that lets scripts
+drive the UI and take screenshots.
+
+## Modern UI
+
+The look is defined in one place, `forge-gui-desktop/src/main/java/forge/toolbox/ModernTheme.java`:
+
+- **Palette**: near-black background, slate surfaces, hairline borders, off-white text,
+  a warm gold accent for the one thing that matters (current phase, primary action,
+  selection rail) and a cool blue for selection and focus.
+- **Type**: Inter (bundled under `src/main/resources/forge/fonts`, SIL Open Font License),
+  with real SemiBold glyphs for bold text. Italic UI text is set upright.
+- **Painters** shared by every component: buttons (normal, hover, pressed, selected, disabled,
+  primary), cards, field borders, checkbox and radio icons, chevrons.
+
+The theme maps the classic skin colour slots (`CLR_THEME`, `CLR_TEXT`, ...) onto this palette,
+so skins still supply icons and images while the chrome stays consistent.
+
+What changed visually: navigation bar with underline tabs, Home sidebar with a gold selection
+rail and collapsible groups, page titles with an accent underline, flat panels, rounded fields
+and combo boxes, gold Start and OK buttons, thin scrollbars, taller list and table rows,
+panel tabs in every docked layout, the phase strip, life totals, the dock, the prompt, stack
+entries, dialogs, menus, tooltips and the end-of-game card.
+
+Start Forge with `-Dforge.classicui=true` to get the original skin-driven look.
+
+## Automation server
+
+Start the desktop app with `-Dforge.automation.port=7357` (or set `FORGE_AUTOMATION_PORT`).
+The server listens on `127.0.0.1` only and answers plain text. `tools/forgectl` wraps it:
+
+```sh
+tools/forgectl windows                          # showing windows; window=N picks one
+tools/forgectl tree depth=20                    # component tree with text and bounds
+tools/forgectl screenshot out=/tmp/home.png     # main window plus open dialogs
+tools/forgectl screenshot window=1 out=/tmp/dlg.png scale=0.8
+tools/forgectl home doc=HOME_PUZZLE_SOLVE       # open a Home sub-screen (doc=? lists them)
+tools/forgectl screen name=DECK_EDITOR_CONSTRUCTED
+tools/forgectl select text="It's a Trap"        # select a list/table/combo row
+tools/forgectl click text=Start                 # click a component by its text or tooltip
+tools/forgectl clickat x=525 y=495              # click at window coordinates (cards, avatars)
+tools/forgectl key code=ESCAPE
+tools/forgectl type text="Test Quest"
+tools/forgectl size w=1600 h=1000
+tools/forgectl help
+```
+
+Screenshots are painted off-screen, so they work with the window covered or on another space
+and need no screen-recording permission. Actions that open a modal dialog return after two
+seconds with a note, and the dialog can then be driven with `window=N`.
+
+## Dev loop
+
+```sh
+mvn -pl forge-gui-desktop -am -DskipTests package     # once, for the dependency jar
+cp forge-gui-desktop/target/*-jar-with-dependencies.jar ~/Developer/forge-devdata/deps.jar
+tools/dev-restart.sh             # javac the desktop module (~6 s), restart, wait for the window
+tools/shoot-home.sh /tmp/shots   # screenshot every Home sub-screen
+tools/start-puzzle.sh "a Trap"   # start a puzzle and dismiss its intro
+```
+
+`tools/dev-run.sh` runs from `~/Developer/forge-devdata/run`, which links `res/` from the source
+tree and has its own `forge.profile.properties`, so dev sessions never touch a real profile.
+Pass JVM options through `FORGE_JAVA_OPTS`, for example `FORGE_JAVA_OPTS=-Dforge.classicui=true`.

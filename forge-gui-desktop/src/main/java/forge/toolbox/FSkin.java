@@ -1875,6 +1875,7 @@ public class FSkin {
             UIManager.put("ComboBox.selectionForeground", text);
             UIManager.put("ComboBox.buttonBackground", raised);
             UIManager.put("ComboBox.border", BorderFactory.createLineBorder(ModernTheme.LINE_STRONG));
+            UIManager.put("ComboBoxUI", "forge.toolbox.ModernComboBoxUI");
             UIManager.put("ComboBox.buttonShadow", ModernTheme.LINE);
             UIManager.put("ComboBox.buttonDarkShadow", ModernTheme.TEXT_DIM);
             UIManager.put("ComboBox.buttonHighlight", ModernTheme.SURFACE_3);

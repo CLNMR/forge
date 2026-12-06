@@ -504,12 +504,15 @@ public class ListChooser<T> {
                 final Component heading = defRenderer.getListCellRendererComponent(list, getLabel(value), index, false, false);
                 heading.setForeground(heading.getForeground().darker());
                 heading.setFont(list.getFont().deriveFont(Font.PLAIN, list.getFont().getSize2D() - 2));
-                defRenderer.setBorder(new EmptyBorder(4, 2, 0, 2));
+                defRenderer.setBorder(forge.toolbox.ModernTheme.ENABLED ? new EmptyBorder(8, 10, 2, 10) : new EmptyBorder(4, 2, 0, 2));
                 return heading;
             }
             Component result = defRenderer.getListCellRendererComponent(list, getLabel(value), index, isSelected, cellHasFocus);
             if (hasHeadings) {
                 defRenderer.setBorder(new EmptyBorder(0, HEADING_INDENT, 0, 2));
+            }
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                defRenderer.setBorder(new EmptyBorder(5, hasHeadings ? HEADING_INDENT + 8 : 10, 5, 10));
             }
             if (value instanceof MagicColor.Color c) {
                 defRenderer.setIcon(fromSkinProp(FSkinProp.iconFromColor(c)));
