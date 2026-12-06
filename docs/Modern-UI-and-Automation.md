@@ -58,7 +58,8 @@ pulsing components repainting, and stops when nothing moves.
   player can be targeted and red once chosen), card-count chips in the outer corner (zones that
   are usually empty and floating mana only appear when they hold something) and the phase steps.
 - **Arrows** are slim curved beams with a glow and a shadow: blue for targeting, orange for
-  attacks, red for blocks. They start at the centre of a tile and end at the centre of a portrait.
+  attacks, red for blocks. They start at the centre of a tile and end at the centre of a portrait. Once an attacker
+  is blocked, its arrow leaves the defending player and points at its blocker(s) in red.
 
 Start Forge with `-Dforge.classicui=true` to get the original skin-driven look.
 

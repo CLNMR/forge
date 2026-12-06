@@ -40,6 +40,7 @@ import forge.Singletons;
 import forge.game.GameEntityView;
 import forge.game.GameView;
 import forge.game.card.CardView;
+import forge.util.collect.FCollection;
 import forge.game.combat.CombatView;
 import forge.game.player.PlayerView;
 import forge.game.spellability.StackItemView;
@@ -470,7 +471,11 @@ public class TargetingOverlay {
             cardsVisualized.add(paired);
         }
         if (null != combat) {
-            final GameEntityView defender = combat.getDefender(c);
+            // Modern UI: once an attacker is blocked its arrow leaves the defender and points at the blocker(s)
+            final FCollection<CardView> planned = combat.getPlannedBlockers(c);
+            final boolean blocked = forge.toolbox.ModernTheme.ENABLED
+                    && (combat.getBlockers(c) != null || (planned != null && !planned.isEmpty()));
+            final GameEntityView defender = blocked ? null : combat.getDefender(c);
             // if c is attacking a planeswalker
             if (defender instanceof CardView) {
                 addArc(endpoints.get(defender.getId()), endpoints.get(c.getId()), ArcConnection.FoesAttacking);
@@ -493,7 +498,11 @@ public class TargetingOverlay {
                 if (cards == null) continue;
                 for (final CardView blockingCard : cards) {
                     if (!attackingCard.equals(c) && !blockingCard.equals(c)) { continue; }
-                    addArc(endpoints.get(attackingCard.getId()), endpoints.get(blockingCard.getId()), ArcConnection.FoesBlocking);
+                    if (forge.toolbox.ModernTheme.ENABLED) {
+                        addArc(endpoints.get(blockingCard.getId()), endpoints.get(attackingCard.getId()), ArcConnection.FoesBlocking);
+                    } else {
+                        addArc(endpoints.get(attackingCard.getId()), endpoints.get(blockingCard.getId()), ArcConnection.FoesBlocking);
+                    }
                     cardsVisualized.add(blockingCard);
                     cardsVisualized.add(attackingCard);
                 }
