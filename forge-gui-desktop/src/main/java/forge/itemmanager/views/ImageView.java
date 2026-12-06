@@ -1155,7 +1155,10 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
             g.setColor(Color.black);
             g.fillRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, cornerSize, cornerSize);
 
-            final float screenScale = GuiBase.getInterface().getScreenScale();
+            // The device scale of this paint (screen, or an off-screen capture), so the image is
+            // resampled once to exactly the pixels it covers and drawn 1:1.
+            final double txScale = ((Graphics2D) g).getTransform().getScaleX();
+            final float screenScale = txScale > 0 ? (float) txScale : GuiBase.getInterface().getScreenScale();
             final int drawX = bounds.x + borderSize;
             final int drawY = bounds.y + borderSize;
             final int drawWidth = bounds.width - 2 * borderSize;
@@ -1165,7 +1168,11 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
             BufferedImage img = ImageCache.getImage(item, imageWidth, imageHeight, itemInfo.alt);
 
             if (img != null) {
-                g.drawImage(img, drawX, drawY, drawWidth, drawHeight, null);
+                final Graphics2D gi = (Graphics2D) g.create();
+                gi.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                gi.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                gi.drawImage(img, drawX, drawY, drawWidth, drawHeight, null);
+                gi.dispose();
             }
             else {
                 if (deckSelectMode) {

@@ -513,6 +513,21 @@ public class GuiDesktop implements IGuiBase {
 
     @Override
     public float getScreenScale() {
+        // Use the screen the main window is on now: with a Retina laptop and a 1x monitor the
+        // startup (main display) scale is wrong on the other screen, and images were sized for 2x
+        // and then shrunk with nearest-neighbour sampling, which made card scans look broken.
+        try {
+            final forge.view.FView view = Singletons.getView();
+            final java.awt.Frame frame = view == null ? null : view.getFrame();
+            final GraphicsConfiguration gc = frame == null ? null : frame.getGraphicsConfiguration();
+            if (gc != null) {
+                final AffineTransform at = gc.getDefaultTransform();
+                final float s = (float) Math.min(at.getScaleX(), at.getScaleY());
+                if (s > 0) { return s; }
+            }
+        } catch (final RuntimeException ignored) {
+            // fall back to the startup value
+        }
         return ScreenScaleHolder.VALUE;
     }
 }
