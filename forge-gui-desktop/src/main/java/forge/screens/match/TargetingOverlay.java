@@ -407,9 +407,8 @@ public class TargetingOverlay {
         final Point point = avatarArea.getLocationOnScreen();
         point.x += avatarArea.getWidth() / 2 - locOnScreen.x;
         if (forge.toolbox.ModernTheme.ENABLED) {
-            // stop at the rim of the round portrait facing the board, leaving the face visible
-            final boolean top = matchUI.getFieldViewFor(p).isMirrored();
-            point.y += (top ? avatarArea.getHeight() - 6 : 4) - locOnScreen.y;
+            // aim at the centre of the round portrait (it sits above the life badge, see VField.paintModernAvatar)
+            point.y += 2 + (avatarArea.getHeight() - 8) / 2 - locOnScreen.y;
             return point;
         }
         point.y += avatarArea.getHeight() / 2 - locOnScreen.y;

@@ -167,6 +167,7 @@ public class VStack implements IVDoc<CStack> {
 
     @SuppressWarnings("serial")
     public class StackInstanceTextArea extends SkinnedTextArea {
+        private boolean mouseInside;
         public static final int PADDING = 3;
         public static final int CARD_WIDTH = 50;
         public static final int CARD_HEIGHT = 70;//Math.round((float)CARD_WIDTH * CardPanel.ASPECT_RATIO);
@@ -223,11 +224,16 @@ public class VStack implements IVDoc<CStack> {
                         hoveredItem = StackInstanceTextArea.this;
                     }
                     controller.getMatchUI().setCard(item.getSourceCard());
+                    mouseInside = true;
+                    forge.view.arcane.ModernCardZoom.showFor(StackInstanceTextArea.this, item.getSourceCard(),
+                            controller.getMatchUI(), () -> mouseInside);
 
                 }
 
                 @Override
                 public void mouseExited(final MouseEvent e) {
+                    mouseInside = false;
+                    forge.view.arcane.ModernCardZoom.hideFor(StackInstanceTextArea.this);
                     if (controller.getMatchUI().getCDock().getArcState() == ArcState.MOUSEOVER)	{
                         if (hoveredItem == StackInstanceTextArea.this) {
                             hoveredItem = null;

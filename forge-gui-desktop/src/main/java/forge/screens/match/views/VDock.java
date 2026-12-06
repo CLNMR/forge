@@ -72,7 +72,7 @@ public class VDock implements IVDoc<CDock> {
     private static final Color PRESSED_BG = new Color(24, 24, 24);
     private static final Color EDGE_LIGHT = new Color(255, 255, 255, 150);
     private static final Color EDGE_DARK = new Color(0, 0, 0, 170);
-    private static final Dimension BUTTON_SIZE = forge.toolbox.ModernTheme.ENABLED ? new Dimension(30, 30) : new Dimension(30, 30);
+    private static final Dimension BUTTON_SIZE = forge.toolbox.ModernTheme.ENABLED ? new Dimension(28, 28) : new Dimension(30, 30);
 
     final Localizer localizer = Localizer.getInstance();
     private DragCell parentCell;
@@ -93,7 +93,7 @@ public class VDock implements IVDoc<CDock> {
     @Override
     public void populate() {
         final JPanel pnl = parentCell.getBody();
-        pnl.setLayout(forge.toolbox.ModernTheme.ENABLED ? new FlowLayout(FlowLayout.CENTER, 3, 5) : new FlowLayout(FlowLayout.CENTER, 10, 10));
+        pnl.setLayout(forge.toolbox.ModernTheme.ENABLED ? new FlowLayout(FlowLayout.CENTER, 2, 6) : new FlowLayout(FlowLayout.CENTER, 10, 10));
 
         state = loadLayout();
         installInteractionHandlers(pnl);

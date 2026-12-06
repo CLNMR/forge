@@ -49,8 +49,8 @@ import forge.util.CardTranslation;
 final class ModernCardTile {
     private ModernCardTile() { }
 
-    /** Height:width of a battlefield tile (a printed card is 1.4). */
-    static final float TILE_ASPECT = 1.22f;
+    /** Height:width of a battlefield tile: square, like Arena (a printed card is 1.4). */
+    static final float TILE_ASPECT = 1.0f;
 
     // Art box of a 488x680 card scan that is inside the illustration for the old (1993-2003),
     // modern (2003-2014) and current frames alike.

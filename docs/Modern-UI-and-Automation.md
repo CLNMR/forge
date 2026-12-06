@@ -30,7 +30,8 @@ entries, dialogs, menus, tooltips and the end-of-game card.
 pulsing components repainting, and stops when nothing moves.
 
 - Hover: battlefield tiles lift with a shadow; hand cards rise into a large readable preview and
-  permanents open the full card beside them (`view/arcane/ModernCardZoom.java`).
+  permanents and stack entries open the full card beside them (`view/arcane/ModernCardZoom.java`),
+  so the modern layout has no Card Picture panel: the right column holds stack and log, the dock and the prompt.
 - Playable cards and activatable permanents breathe in cyan (needs *Show actionable highlights*
   in Preferences, which feeds Forge's list of playable cards).
 - Permanents pop in when they arrive, tapping and untapping turn smoothly, attackers step
@@ -42,22 +43,22 @@ pulsing components repainting, and stops when nothing moves.
 
 ### Battlefield
 
-- Permanents are drawn as **art tiles** (`view/arcane/ModernCardTile.java`): the illustration cropped
+- Permanents are drawn as square **art tiles** (`view/arcane/ModernCardTile.java`): the illustration cropped
   from the card scan, a slim name plate, a power/toughness badge (green when buffed, red when
   reduced or damaged; gold loyalty and red defense badges), keyword icons, counter chips and
   attack/block/summoning-sick markers. Glows replace the solid frames: white hover, gold for
   choices, orange for attackers, purple for chosen cards. The full card is in the Card Picture panel.
 - **Hand** cards are full scans in one centred row as tall as the hand area allows; they overlap
   rather than shrink. Text overlays only appear when a scan is missing.
-- **Board layout**: the match uses `res/defaults/match_modern.xml` (saved separately as
-  `match_modern.xml` in the user preferences, so the classic layout stays untouched). Both fields
+- **Board layout**: the match uses `res/defaults/match_modern_v2.xml` (saved separately as
+  `match_modern_v2.xml` in the user preferences, so the classic layout stays untouched). Both fields
   and the hand form one open board without captions or panel fills, and a gold seam marks where
   the two sides meet. Each field has a slim strip on its outer edge: a round portrait with the
   life total in the middle (top for the opponent, bottom for you; the ring turns gold when the
   player can be targeted and red once chosen), card-count chips in the outer corner (zones that
   are usually empty and floating mana only appear when they hold something) and the phase steps.
 - **Arrows** are slim curved beams with a glow and a shadow: blue for targeting, orange for
-  attacks, red for blocks. They start at the centre of a tile and stop at the rim of a portrait.
+  attacks, red for blocks. They start at the centre of a tile and end at the centre of a portrait.
 
 Start Forge with `-Dforge.classicui=true` to get the original skin-driven look.
 

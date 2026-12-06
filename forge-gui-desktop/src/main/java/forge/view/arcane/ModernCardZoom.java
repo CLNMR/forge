@@ -26,11 +26,13 @@ import forge.toolbox.ModernTheme;
  * a battlefield tile, as a large readable card. Drawn on the frame's layered pane above
  * everything and transparent to the mouse, so clicks still reach the card underneath.
  */
-final class ModernCardZoom extends JComponent {
+public final class ModernCardZoom extends JComponent {
     private static final long serialVersionUID = 1L;
     private static ModernCardZoom instance;
 
-    private CardPanel source;
+    private java.awt.Component source;
+    private java.util.function.BooleanSupplier stillHovered = () -> false;
+    private Iterable<forge.game.player.PlayerView> viewers;
     private CardView card;
     private boolean fromHand;
     private Rectangle from = new Rectangle(), to = new Rectangle();
@@ -53,6 +55,25 @@ final class ModernCardZoom extends JComponent {
     static void show(final CardPanel panel, final boolean hand) {
         if (!ModernTheme.ENABLED || panel == null || panel.getCard() == null) { return; }
         if (!panel.getMatchUI().mayView(panel.getCard())) { return; }
+        open(panel, new Rectangle(panel.getCardX(), panel.getCardY(), panel.getCardWidth(), panel.getCardHeight()),
+                panel.getCard(), panel.getMatchUI().getLocalPlayers(), panel::isSelected, hand, hand ? 0 : 200);
+    }
+
+    /** Preview for any other component that stands for a card (a stack entry, a log line...). */
+    public static void showFor(final javax.swing.JComponent comp, final CardView card, final forge.screens.match.CMatchUI matchUI,
+            final java.util.function.BooleanSupplier hovered) {
+        if (!ModernTheme.ENABLED || comp == null || card == null || !matchUI.mayView(card)) { return; }
+        open(comp, new Rectangle(0, 0, comp.getWidth(), comp.getHeight()), card, matchUI.getLocalPlayers(), hovered, false, 150);
+    }
+
+    public static void hideFor(final java.awt.Component comp) {
+        hide(comp);
+    }
+
+    private static void open(final java.awt.Component panel, final Rectangle anchorInPanel, final CardView cv,
+            final Iterable<forge.game.player.PlayerView> viewers, final java.util.function.BooleanSupplier hovered,
+            final boolean hand, final int delayMs) {
+        final boolean anchorIsCardPanel = panel instanceof CardPanel;
         final JRootPane root = SwingUtilities.getRootPane(panel);
         if (root == null) { return; }
         final JLayeredPane lp = root.getLayeredPane();
@@ -67,18 +88,19 @@ final class ModernCardZoom extends JComponent {
         final long myGen = ++z.gen;
         final Runnable open = () -> {
             if (myGen != z.gen || !panel.isShowing()) { return; }
-            z.open(panel, hand, lp);
+            final Rectangle from = SwingUtilities.convertRectangle(anchorIsCardPanel ? panel.getParent() : panel, anchorInPanel, lp);
+            z.open(panel, from, cv, viewers, hovered, hand, lp);
         };
-        if (hand) {
+        if (delayMs <= 0) {
             open.run();
         } else {
-            z.delay = new Timer(320, e -> open.run());
+            z.delay = new Timer(delayMs, e -> open.run());
             z.delay.setRepeats(false);
             z.delay.start();
         }
     }
 
-    static void hide(final CardPanel panel) {
+    static void hide(final java.awt.Component panel) {
         final ModernCardZoom z = instance;
         if (z == null) { return; }
         if (panel != null && z.source != null && z.source != panel) { return; }
@@ -102,13 +124,16 @@ final class ModernCardZoom extends JComponent {
         });
     }
 
-    private void open(final CardPanel panel, final boolean hand, final JLayeredPane lp) {
+    private void open(final java.awt.Component panel, final Rectangle fromRect, final CardView cv,
+            final Iterable<forge.game.player.PlayerView> viewers0, final java.util.function.BooleanSupplier hovered,
+            final boolean hand, final JLayeredPane lp) {
         source = panel;
-        card = panel.getCard();
+        card = cv;
+        viewers = viewers0;
+        stillHovered = hovered;
         fromHand = hand;
         closing = false;
-        from = SwingUtilities.convertRectangle(panel.getParent(),
-                new Rectangle(panel.getCardX(), panel.getCardY(), panel.getCardWidth(), panel.getCardHeight()), lp);
+        from = fromRect;
         final int W = lp.getWidth(), H = lp.getHeight();
         if (hand) {
             final int zw = Math.max(250, Math.round(from.width * 1.5f));
@@ -138,7 +163,7 @@ final class ModernCardZoom extends JComponent {
         ModernFx.keepRepainting(this, () -> {
             if (source != null && !closing) {
                 final java.awt.Window active = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
-                if (!source.isShowing() || !source.isSelected() || active != SwingUtilities.getWindowAncestor(this)) {
+                if (!source.isShowing() || !stillHovered.getAsBoolean() || active != SwingUtilities.getWindowAncestor(this)) {
                     hide(null);
                 }
             }
@@ -160,7 +185,7 @@ final class ModernCardZoom extends JComponent {
             r = new Rectangle(to.x + (to.width - w) / 2, to.y + (to.height - h) / 2, w, h);
         }
         final float scale = GuiBase.getInterface().getScreenScale();
-        final BufferedImage img = ImageCache.getImage(card, source.getMatchUI().getLocalPlayers(),
+        final BufferedImage img = ImageCache.getImage(card, viewers,
                 Math.round(to.width * scale), Math.round(to.height * scale));
         if (img == null) { return; }
         final Graphics2D g = (Graphics2D) g0.create();

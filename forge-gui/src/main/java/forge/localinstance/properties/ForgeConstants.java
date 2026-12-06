@@ -299,7 +299,7 @@ public final class ForgeConstants {
     public static final FileLocation WINDOW_LAYOUT_FILE      = new FileLocation(_DEFAULTS_DIR, USER_PREFS_DIR, "window.xml");
     public static final FileLocation MATCH_LAYOUT_FILE       = new FileLocation(_DEFAULTS_DIR, USER_PREFS_DIR, "match.xml");
     /** Board-centred layout used by the modern desktop UI (kept apart so the classic layout file stays untouched). */
-    public static final FileLocation MATCH_LAYOUT_FILE_MODERN = new FileLocation(_DEFAULTS_DIR, USER_PREFS_DIR, "match_modern.xml");
+    public static final FileLocation MATCH_LAYOUT_FILE_MODERN = new FileLocation(_DEFAULTS_DIR, USER_PREFS_DIR, "match_modern_v2.xml");
     public static final FileLocation WORKSHOP_LAYOUT_FILE    = new FileLocation(_DEFAULTS_DIR, USER_PREFS_DIR, "workshop.xml");
     public static final FileLocation EDITOR_LAYOUT_FILE      = new FileLocation(_DEFAULTS_DIR, USER_PREFS_DIR, "editor.xml");
     public static final FileLocation GAUNTLET_DIR            = new FileLocation(_DEFAULTS_DIR, USER_DIR,       "gauntlet" + PATH_SEPARATOR);
