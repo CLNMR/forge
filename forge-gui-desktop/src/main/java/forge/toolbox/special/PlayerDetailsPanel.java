@@ -74,6 +74,10 @@ public class PlayerDetailsPanel extends JPanel {
 
     /** Adds various labels to pool area JPanel container. */
     private void populateDetails() {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            populateModern();
+            return;
+        }
         final SkinnedPanel row1 = new SkinnedPanel(new MigLayout("insets 0, gap 0"));
         final SkinnedPanel row2 = new SkinnedPanel(new MigLayout("insets 0, gap 0"));
         final SkinnedPanel row3 = new SkinnedPanel(new MigLayout("insets 0, gap 0"));
@@ -128,6 +132,32 @@ public class PlayerDetailsPanel extends JPanel {
         add(row5, constraintsRow);
         add(row6, constraintsRow);
         add(row7, constraintsRow);
+    }
+
+    /** Modern UI: one row of compact chips; zones that are usually empty only show up once they hold cards. */
+    private void populateModern() {
+        setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 0));
+        final ZoneType[] order = {ZoneType.Hand, ZoneType.Library, ZoneType.Graveyard, ZoneType.Exile,
+                ZoneType.Command, ZoneType.Flashback, ZoneType.Sideboard};
+        for (final ZoneType z : order) {
+            final DetailLabelZone l = zoneLabels.get(z);
+            l.optional = z != ZoneType.Hand && z != ZoneType.Library && z != ZoneType.Graveyard && z != ZoneType.Exile;
+            add(l);
+        }
+        extraLabel.optional = true;
+        add(extraLabel);
+        for (final DetailLabelMana l : manaLabels) {
+            l.optional = true;
+            add(l);
+        }
+    }
+
+    /** Modern UI: chips line up from the right (opponent's corner) instead of the left. */
+    public void setChipsAlignRight(final boolean right) {
+        if (getLayout() instanceof java.awt.FlowLayout fl) {
+            fl.setAlignment(right ? java.awt.FlowLayout.RIGHT : java.awt.FlowLayout.LEFT);
+            revalidate();
+        }
     }
 
     public Component getLblLibrary() {
@@ -190,11 +220,55 @@ public class PlayerDetailsPanel extends JPanel {
     }
 
     private static abstract class DetailLabel extends FLabel {
+        private final FSkinProp iconProp;
+        private boolean chipHover;
+        boolean optional;
+
         public DetailLabel(final FSkinProp icon) {
             super(new FLabel.Builder().icon(FSkin.getImage(icon))
                     .opaque(false).fontSize(14).hoverable()
                     .fontStyle(Font.BOLD).iconInBackground()
                     .fontAlign(SwingConstants.RIGHT));
+            this.iconProp = icon;
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                addMouseListener(new java.awt.event.MouseAdapter() {
+                    @Override public void mouseEntered(final MouseEvent e) { chipHover = true; repaint(); }
+                    @Override public void mouseExited(final MouseEvent e) { chipHover = false; repaint(); }
+                });
+            }
+        }
+
+        /** Shows or hides an optional chip, re-laying out the row when that changes. */
+        void setChipShown(final boolean shown) {
+            if (!forge.toolbox.ModernTheme.ENABLED || !optional || isVisible() == shown) { return; }
+            setVisible(shown);
+            if (getParent() != null) { getParent().revalidate(); getParent().repaint(); }
+        }
+
+        @Override
+        public java.awt.Dimension getPreferredSize() {
+            if (!forge.toolbox.ModernTheme.ENABLED) { return super.getPreferredSize(); }
+            final String t = getText() == null ? "" : getText();
+            final java.awt.FontMetrics fm = getFontMetrics(forge.toolbox.ModernTheme.boldFont().deriveFont(13f));
+            return new java.awt.Dimension(Math.max(50, 34 + fm.stringWidth(t) + 10), 28);
+        }
+
+        @Override
+        public void paint(final Graphics g) {
+            if (!forge.toolbox.ModernTheme.ENABLED) { super.paint(g); return; }
+            final java.awt.Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
+            final int w = getWidth(), h = getHeight();
+            forge.toolbox.ModernTheme.fillRound(g2, new java.awt.Color(10, 13, 18, chipHover ? 240 : 205), 0, 0, w, h, h / 2.0);
+            forge.toolbox.ModernTheme.strokeRound(g2, chipHover ? forge.toolbox.ModernTheme.ACCENT
+                    : forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.LINE_STRONG, 200), 0.5, 0.5, w - 1, h - 1, (h - 1) / 2.0, 1f);
+            final int is = h - 10;
+            FSkin.drawImage(g2, FSkin.getImage(iconProp), 7, 5, is, is);
+            final String t = getText() == null ? "" : getText();
+            g2.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(13f));
+            final java.awt.FontMetrics fm = g2.getFontMetrics();
+            g2.setColor(isEnabled() ? forge.toolbox.ModernTheme.TEXT : forge.toolbox.ModernTheme.TEXT_FAINT);
+            g2.drawString(t, 7 + is + 6, (h - fm.getHeight()) / 2 + fm.getAscent());
+            g2.dispose();
         }
 
         public abstract void onContentUpdate();
@@ -255,6 +329,7 @@ public class PlayerDetailsPanel extends JPanel {
         public void onContentUpdate() {
             int count = countFunction.apply(player);
             this.setText(String.valueOf(count));
+            setChipShown(count > 0);
 
             if(this.tooltipExtraArg == null)
                 setToolTipText(String.format(tooltipFormat, count));
@@ -326,6 +401,7 @@ public class PlayerDetailsPanel extends JPanel {
                     featuredZones.get(zone).setText(getZoneLabelText(zone));
                 }
             }
+            setChipShown(!featuredZones.isEmpty());
             if(supportedZones.isEmpty()) {
                 setEnabled(false);
                 setText("-");

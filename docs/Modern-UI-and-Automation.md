@@ -35,8 +35,13 @@ entries, dialogs, menus, tooltips and the end-of-game card.
   rather than shrink. Text overlays only appear when a scan is missing.
 - **Board layout**: the match uses `res/defaults/match_modern.xml` (saved separately as
   `match_modern.xml` in the user preferences, so the classic layout stays untouched). Both fields
-  and the hand form one open board without captions or panel fills; each player has a rail with
-  name, avatar, life and zone counts, and a gold seam marks where the two sides meet.
+  and the hand form one open board without captions or panel fills, and a gold seam marks where
+  the two sides meet. Each field has a slim strip on its outer edge: a round portrait with the
+  life total in the middle (top for the opponent, bottom for you; the ring turns gold when the
+  player can be targeted and red once chosen), card-count chips in the outer corner (zones that
+  are usually empty and floating mana only appear when they hold something) and the phase steps.
+- **Arrows** are slim curved beams with a glow and a shadow: blue for targeting, orange for
+  attacks, red for blocks. They start at the centre of a tile and stop at the rim of a portrait.
 
 Start Forge with `-Dforge.classicui=true` to get the original skin-driven look.
 
@@ -48,7 +53,7 @@ The server listens on `127.0.0.1` only and answers plain text. `tools/forgectl` 
 ```sh
 tools/forgectl windows                          # showing windows; window=N picks one
 tools/forgectl tree depth=20                    # component tree with text and bounds
-tools/forgectl screenshot out=/tmp/home.png     # main window plus open dialogs
+tools/forgectl screenshot out=/tmp/home.png     # main window plus open dialogs (.bmp/.jpg and wait=0 for fast frame capture)
 tools/forgectl screenshot window=1 out=/tmp/dlg.png scale=0.8
 tools/forgectl home doc=HOME_PUZZLE_SOLVE       # open a Home sub-screen (doc=? lists them)
 tools/forgectl screen name=DECK_EDITOR_CONSTRUCTED

@@ -68,6 +68,30 @@ public final class CardPicturePanel extends JPanel implements ImageFetcher.Callb
 
     public Object getDisplayed() { return displayed; }
 
+    /** Modern UI: an empty slot shows a card-shaped outline and a hint instead of a blank panel. */
+    @Override
+    protected void paintComponent(final java.awt.Graphics g) {
+        super.paintComponent(g);
+        if (!forge.toolbox.ModernTheme.ENABLED || displayed != null || currentImage != null) {
+            return;
+        }
+        final java.awt.Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
+        final int h = Math.min(getHeight() - 24, Math.round((getWidth() - 24) * 1.4f));
+        final int w = Math.round(h / 1.4f);
+        final int x = (getWidth() - w) / 2, y = (getHeight() - h) / 2;
+        g2.setColor(forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.SURFACE_2, 120));
+        g2.fill(new java.awt.geom.RoundRectangle2D.Float(x, y, w, h, 18, 18));
+        g2.setColor(forge.toolbox.ModernTheme.LINE_STRONG);
+        g2.setStroke(new java.awt.BasicStroke(1.5f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND, 1f, new float[] {6f, 6f}, 0f));
+        g2.draw(new java.awt.geom.RoundRectangle2D.Float(x + 1, y + 1, w - 2, h - 2, 18, 18));
+        final String t = "Point at a card to see it here";
+        g2.setFont(forge.toolbox.ModernTheme.baseFont().deriveFont(13f));
+        final java.awt.FontMetrics fm = g2.getFontMetrics();
+        g2.setColor(forge.toolbox.ModernTheme.TEXT_FAINT);
+        g2.drawString(t, (getWidth() - fm.stringWidth(t)) / 2, getHeight() / 2 + fm.getAscent() / 2);
+        g2.dispose();
+    }
+
     public void setItem(final InventoryItem item) {
         setImage(item, true, false);
     }

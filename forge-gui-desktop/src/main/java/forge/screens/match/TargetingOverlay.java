@@ -166,10 +166,7 @@ public class TargetingOverlay {
         for (CardPanel c : cardPanels) {
             if (c.isShowing()) {
 	            cardLocOnScreen = c.getCardLocationOnScreen();
-            endpoints.put(c.getCard().getId(), new Point(
-                (int) (cardLocOnScreen.getX() - locOnScreen.getX() + (float)c.getWidth() * CardPanel.TARGET_ORIGIN_FACTOR_X),
-	                (int) (cardLocOnScreen.getY() - locOnScreen.getY() + (float)c.getHeight() * CardPanel.TARGET_ORIGIN_FACTOR_Y)
-            ));
+            endpoints.put(c.getCard().getId(), arcEndpoint(c, cardLocOnScreen, locOnScreen));
            }
        }
 
@@ -318,10 +315,7 @@ public class TargetingOverlay {
         for (CardPanel c : cardPanels) {
             if (c.isShowing()) {
 	            cardLocOnScreen = c.getCardLocationOnScreen();
-	            endpoints.put(c.getCard().getId(), new Point(
-	                (int) (cardLocOnScreen.getX() - locOnScreen.getX() + (float)c.getWidth() * CardPanel.TARGET_ORIGIN_FACTOR_X),
-	                (int) (cardLocOnScreen.getY() - locOnScreen.getY() + (float)c.getHeight() * CardPanel.TARGET_ORIGIN_FACTOR_Y)
-	            ));
+            endpoints.put(c.getCard().getId(), arcEndpoint(c, cardLocOnScreen, locOnScreen));
             }
         }
         return endpoints;
@@ -390,6 +384,20 @@ public class TargetingOverlay {
         }
     }
 
+    /** Where arrows meet a card: its visual centre in the modern UI (also when tapped), the classic spot otherwise. */
+    private static Point arcEndpoint(final CardPanel c, final Point cardLocOnScreen, final Point locOnScreen) {
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            final int w = c.getCardWidth(), h = c.getCardHeight();
+            final boolean tapped = c.getTappedAngle() > 0;
+            final int cx = tapped ? h / 2 : w / 2;
+            final int cy = tapped ? h - w / 2 : h / 2;
+            return new Point(cardLocOnScreen.x - locOnScreen.x + cx, cardLocOnScreen.y - locOnScreen.y + cy);
+        }
+        return new Point(
+                (int) (cardLocOnScreen.getX() - locOnScreen.getX() + (float) c.getWidth() * CardPanel.TARGET_ORIGIN_FACTOR_X),
+                (int) (cardLocOnScreen.getY() - locOnScreen.getY() + (float) c.getHeight() * CardPanel.TARGET_ORIGIN_FACTOR_Y));
+    }
+
     private Point getPlayerTargetingArrowPoint(final PlayerView p, final Point locOnScreen) {
         final JPanel avatarArea = matchUI.getFieldViewFor(p).getAvatarArea();
         if(!avatarArea.isShowing()) {
@@ -398,6 +406,12 @@ public class TargetingOverlay {
 
         final Point point = avatarArea.getLocationOnScreen();
         point.x += avatarArea.getWidth() / 2 - locOnScreen.x;
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            // stop at the rim of the round portrait facing the board, leaving the face visible
+            final boolean top = matchUI.getFieldViewFor(p).isMirrored();
+            point.y += (top ? avatarArea.getHeight() - 6 : 4) - locOnScreen.y;
+            return point;
+        }
         point.y += avatarArea.getHeight() / 2 - locOnScreen.y;
         return point;
     }
@@ -558,8 +572,79 @@ public class TargetingOverlay {
 
         private void drawArcs(Graphics2D g2d, Color color, List<Arc> arcs) {
             for (Arc arc : arcs) {
-                drawArrow(g2d, arc.x1, arc.y1, arc.x2, arc.y2, color);
+                if (forge.toolbox.ModernTheme.ENABLED) {
+                    drawModernArrow(g2d, arc.x1, arc.y1, arc.x2, arc.y2, color);
+                } else {
+                    drawArrow(g2d, arc.x1, arc.y1, arc.x2, arc.y2, color);
+                }
             }
+        }
+
+        /**
+         * Modern UI arrow: a slim curved beam with a soft glow and a dark shadow (so it reads on
+         * light card art), a dot where it starts and a sharp head that ends exactly on the target.
+         */
+        private void drawModernArrow(final Graphics2D g0, final int x1, final int y1, final int x2, final int y2, final Color c0) {
+            final double dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+            if (len < 6) { return; }
+            final Color c = new Color(c0.getRed(), c0.getGreen(), c0.getBlue());
+            final Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            // bow the beam sideways, always towards the upper side, a little for long arrows
+            double nx = -dy / len, ny = dx / len;
+            if (ny > 0 || (ny == 0 && nx > 0)) { nx = -nx; ny = -ny; }
+            final double bend = Math.min(90, len * 0.16);
+            final double cx = (x1 + x2) / 2.0 + nx * bend, cy = (y1 + y2) / 2.0 + ny * bend;
+            double tx = x2 - cx, ty = y2 - cy;
+            final double tl = Math.hypot(tx, ty);
+            tx /= tl; ty /= tl;
+            final double head = 24, halfW = 12;
+            final double bx = x2 - tx * head * 0.85, by = y2 - ty * head * 0.85;
+            final java.awt.geom.QuadCurve2D beam = new java.awt.geom.QuadCurve2D.Double(x1, y1, cx, cy, bx, by);
+            final java.awt.geom.Path2D tip = new java.awt.geom.Path2D.Double();
+            tip.moveTo(x2, y2);
+            tip.lineTo(x2 - tx * head - ty * halfW, y2 - ty * head + tx * halfW);
+            tip.lineTo(x2 - tx * head * 0.72, y2 - ty * head * 0.72);
+            tip.lineTo(x2 - tx * head + ty * halfW, y2 - ty * head - tx * halfW);
+            tip.closePath();
+            final java.awt.BasicStroke round = new java.awt.BasicStroke(1f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND);
+
+            // shadow
+            g.setColor(new Color(0, 0, 0, 110));
+            g.setStroke(new java.awt.BasicStroke(8f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g.draw(beam);
+            g.fill(tip);
+            g.setStroke(new java.awt.BasicStroke(3f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g.draw(tip);
+            // glow
+            for (final float[] layer : new float[][] {{16f, 28f}, {10f, 55f}}) {
+                g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) layer[1]));
+                g.setStroke(new java.awt.BasicStroke(layer[0], java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+                g.draw(beam);
+            }
+            // core, brightening towards the target
+            g.setPaint(new java.awt.GradientPaint((float) x1, (float) y1, new Color(c.getRed(), c.getGreen(), c.getBlue(), 150),
+                    (float) x2, (float) y2, c));
+            g.setStroke(new java.awt.BasicStroke(5.5f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g.draw(beam);
+            g.setColor(new Color(255, 255, 255, 150));
+            g.setStroke(new java.awt.BasicStroke(1.4f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g.draw(beam);
+            // head
+            g.setColor(c);
+            g.fill(tip);
+            g.setColor(new Color(255, 255, 255, 190));
+            g.setStroke(round);
+            g.draw(tip);
+            // origin dot
+            g.setColor(new Color(0, 0, 0, 120));
+            g.fill(new java.awt.geom.Ellipse2D.Double(x1 - 7, y1 - 6, 14, 14));
+            g.setColor(c);
+            g.fill(new java.awt.geom.Ellipse2D.Double(x1 - 6, y1 - 6, 12, 12));
+            g.setColor(new Color(255, 255, 255, 200));
+            g.draw(new java.awt.geom.Ellipse2D.Double(x1 - 6, y1 - 6, 12, 12));
+            g.dispose();
         }
 
         /**
@@ -622,6 +707,11 @@ public class TargetingOverlay {
                 colorCombatAtk = new Color(255,138,1,153);
             }
 
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                colorOther = new Color(0x5AA9FF);    // targeting
+                colorCombatAtk = new Color(0xFF8A3D); // attacking a player or planeswalker
+                colorCombat = new Color(0xFF4D5E);    // blocking
+            }
             drawArcs(g2d, colorOther, arcsFriend);
             drawArcs(g2d, colorCombatAtk, arcsFoeAtk);
             drawArcs(g2d, colorCombat, arcsFoeDef);

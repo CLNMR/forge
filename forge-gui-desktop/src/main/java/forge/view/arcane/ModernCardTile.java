@@ -549,6 +549,25 @@ final class ModernCardTile {
         g.setStroke(new BasicStroke(1f));
     }
 
+    /** Marks a chosen card: a crosshair ring in the middle of the art. */
+    static void paintReticle(final Graphics2D g, final int x, final int y, final int w, final int h) {
+        final float r = Math.max(10f, w * 0.2f);
+        final float cx = x + w / 2f, cy = y + h / 2f;
+        g.setColor(new Color(0, 0, 0, 130));
+        g.fill(new Ellipse2D.Float(cx - r - 3, cy - r - 2, r * 2 + 6, r * 2 + 6));
+        g.setStroke(new BasicStroke(Math.max(2f, w * 0.022f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(GLOW_CHOSEN);
+        g.draw(new Ellipse2D.Float(cx - r, cy - r, r * 2, r * 2));
+        g.setColor(Color.WHITE);
+        final float a = r * 0.45f, b = r * 1.25f;
+        g.draw(new Line2D.Float(cx, cy - b, cx, cy - a));
+        g.draw(new Line2D.Float(cx, cy + a, cx, cy + b));
+        g.draw(new Line2D.Float(cx - b, cy, cx - a, cy));
+        g.draw(new Line2D.Float(cx + a, cy, cx + b, cy));
+        g.fill(new Ellipse2D.Float(cx - 2.5f, cy - 2.5f, 5, 5));
+        g.setStroke(new BasicStroke(1f));
+    }
+
     static void dim(final Graphics2D g, final int x, final int y, final int w, final int h, final float alpha) {
         g.setComposite(AlphaComposite.SrcOver);
         g.setColor(new Color(0f, 0f, 0f, alpha));

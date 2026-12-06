@@ -479,6 +479,7 @@ public final class CMatchUI
     public void resetAllPhaseButtons() {
         for (final VField v : view.getFieldViews()) {
             v.getPhaseIndicator().resetPhaseButtons();
+            v.getAvatarArea().repaint(); // the active player's portrait ring follows the turn
         }
     }
 

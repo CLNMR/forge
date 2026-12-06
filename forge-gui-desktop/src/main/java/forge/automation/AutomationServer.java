@@ -237,7 +237,7 @@ public final class AutomationServer {
                 "  windows                         list showing windows (index used by window=N)",
                 "  tree [window=N] [depth=N] [all=1]  component tree (all=1 includes hidden)",
                 "  find text=T [match=contains|exact|regex] [window=N]",
-                "  screenshot out=/abs/file.png [window=N] [scale=1.0]",
+                "  screenshot out=/abs/file.png|.bmp|.jpg [window=N] [scale=1.0] [wait=300]",
                 "  click text=T [match=..] [index=K] [window=N] [count=1] [button=1|3]",
                 "  clickat x=X y=Y [window=N] [count=1] [button=1|3]   (window coordinates)",
                 "  hover x=X y=Y [window=N]",
@@ -921,7 +921,17 @@ public final class AutomationServer {
         if (f.getParentFile() != null) {
             f.getParentFile().mkdirs();
         }
-        ImageIO.write(img, "png", f);
+        final String lower = out.toLowerCase(java.util.Locale.ROOT);
+        if (lower.endsWith(".bmp") || lower.endsWith(".jpg")) {
+            // fast formats for frame capture (video): no alpha, little or no compression
+            final BufferedImage rgb = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_RGB);
+            final Graphics2D rg = rgb.createGraphics();
+            rg.drawImage(img, 0, 0, null);
+            rg.dispose();
+            ImageIO.write(rgb, lower.endsWith(".bmp") ? "bmp" : "jpg", f);
+        } else {
+            ImageIO.write(img, "png", f);
+        }
         return "saved " + f.getAbsolutePath() + " " + img.getWidth() + "x" + img.getHeight();
     }
 

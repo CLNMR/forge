@@ -573,7 +573,7 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
             ModernCardTile.paintOverlays(g2d, this, card, canShow, hasArt, x, y, w, h);
         }
         if (matchUI.isHighlighted(card)) {
-            CardFaceSymbols.drawSymbol("sacrifice", g2d, x + w / 2 - 20, y + h / 2 - 20);
+            ModernCardTile.paintReticle(g2d, x, y, w, h);
         }
         if (ghost) {
             drawGhostOverlay(g2d);

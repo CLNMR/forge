@@ -110,6 +110,10 @@ public class VField implements IVDoc<CField> {
     private final SkinnedPanel avatarArea = new SkinnedPanel() {
         @Override
         protected void paintComponent(final Graphics g) {
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                paintModernAvatar(g);
+                return;
+            }
             super.paintComponent(g);
             if (forge.toolbox.ModernTheme.ENABLED && lblLife.getParent() == this) {
                 final java.awt.Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
@@ -124,10 +128,148 @@ public class VField implements IVDoc<CField> {
 
         @Override
         protected void paintChildren(final Graphics g) {
+            if (forge.toolbox.ModernTheme.ENABLED) {
+                return; // everything is drawn by paintModernAvatar
+            }
             super.paintChildren(g);
             paintAITimeoutBar(g);
         }
+
+        @Override
+        public boolean contains(final int x, final int y) {
+            if (!forge.toolbox.ModernTheme.ENABLED) {
+                return super.contains(x, y);
+            }
+            // only the portrait and life badge react to the mouse, not the empty strip around them
+            final int d = getHeight() - 6;
+            final int cx = getWidth() / 2;
+            return Math.abs(x - cx) <= d / 2 + 6 && y >= 0 && y < getHeight();
+        }
     };
+
+    /** Height of the strip holding the avatar, card counts and phase steps in the modern UI. */
+    private static final int STRIP_H = 76;
+    private boolean avatarHover;
+    private SkinImage avatarImage;
+    private final boolean mirrored;
+
+    /** Modern UI: round portrait with a ring that shows hover/targeting state and the life total on a badge. */
+    private void paintModernAvatar(final Graphics g0) {
+        if (player == null) { return; }
+        final java.awt.Graphics2D g = forge.toolbox.ModernTheme.smooth(g0.create());
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        final int w = avatarArea.getWidth(), h = avatarArea.getHeight();
+        final int d = h - 8;
+        final int cx = w / 2, x = cx - d / 2, y = 2;
+        final boolean highlighted = isHighlighted();
+        final boolean selectable = control.getMatchUI().isSelectable(player);
+        final GameView gv = matchUI.getGameView();
+        final boolean myTurn = gv != null && player.equals(gv.getPlayerTurn());
+        final Color ring = highlighted ? forge.toolbox.ModernTheme.DANGER
+                : selectable ? forge.toolbox.ModernTheme.ACCENT
+                : avatarHover ? forge.toolbox.ModernTheme.TEXT
+                : myTurn ? forge.toolbox.ModernTheme.ACCENT_LO : forge.toolbox.ModernTheme.LINE_STRONG;
+        if (highlighted || selectable) {
+            for (int i = 4; i >= 1; i--) {
+                g.setColor(forge.toolbox.ModernTheme.alpha(ring, 22 * (5 - i)));
+                g.fill(new java.awt.geom.Ellipse2D.Float(x - i * 1.6f, y - i * 1.6f, d + i * 3.2f, d + i * 3.2f));
+            }
+        }
+        g.setColor(new Color(0, 0, 0, 120));
+        g.fill(new java.awt.geom.Ellipse2D.Float(x, y + 2, d, d));
+        final java.awt.Shape oldClip = g.getClip();
+        g.clip(new java.awt.geom.Ellipse2D.Float(x, y, d, d));
+        g.setColor(forge.toolbox.ModernTheme.SURFACE_2);
+        g.fillRect(x, y, d, d);
+        if (avatarImage != null) {
+            FSkin.drawImage(g, avatarImage, x, y, d, d);
+        }
+        g.setClip(oldClip);
+        g.setColor(ring);
+        g.setStroke(new java.awt.BasicStroke(highlighted || selectable ? 3f : 2f));
+        g.draw(new java.awt.geom.Ellipse2D.Float(x + 1, y + 1, d - 2, d - 2));
+
+        // AI "thinking" countdown as an arc around the portrait
+        final float frac = AITimeoutTracker.getRemainingFraction(aiTimeoutKey());
+        if (frac >= 0f) {
+            g.setColor(frac > 0.5f ? forge.toolbox.ModernTheme.SUCCESS : frac > 0.25f ? BAR_AMBER : forge.toolbox.ModernTheme.DANGER);
+            g.setStroke(new java.awt.BasicStroke(3f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g.draw(new java.awt.geom.Arc2D.Float(x - 3, y - 3, d + 6, d + 6, 90, -360 * frac, java.awt.geom.Arc2D.OPEN));
+        }
+
+        // life badge across the bottom of the portrait
+        final int life = player.getLife();
+        final String lifeText = String.valueOf(life);
+        g.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(17f));
+        java.awt.FontMetrics fm = g.getFontMetrics();
+        final int bh = 24, bw = Math.max(44, fm.stringWidth(lifeText) + 22);
+        final int bx = cx - bw / 2, by = h - bh - 1;
+        g.setColor(new Color(0, 0, 0, 120));
+        g.fill(new java.awt.geom.RoundRectangle2D.Float(bx, by + 1.5f, bw, bh, bh, bh));
+        g.setColor(new Color(0x0A0E13));
+        g.fill(new java.awt.geom.RoundRectangle2D.Float(bx, by, bw, bh, bh, bh));
+        g.setStroke(new java.awt.BasicStroke(1.2f));
+        g.setColor(life <= LIFE_CRITICAL ? forge.toolbox.ModernTheme.DANGER : forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.ACCENT, 200));
+        g.draw(new java.awt.geom.RoundRectangle2D.Float(bx + 0.5f, by + 0.5f, bw - 1, bh - 1, bh, bh));
+        g.setColor(life <= LIFE_CRITICAL ? forge.toolbox.ModernTheme.DANGER : forge.toolbox.ModernTheme.TEXT);
+        g.drawString(lifeText, cx - fm.stringWidth(lifeText) / 2, by + (bh - fm.getHeight()) / 2 + fm.getAscent());
+
+        // name to the left of the portrait
+        g.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(12.5f));
+        fm = g.getFontMetrics();
+        final String name = player.getName();
+        g.setColor(forge.toolbox.ModernTheme.TEXT_DIM);
+        g.drawString(name, x - 12 - fm.stringWidth(name), y + d / 2 + fm.getAscent() / 2 - 1);
+
+        // player counters (poison, energy, ...) to the right of the portrait
+        int px = x + d + 12;
+        final Object[][] counters = {
+                {CounterEnumType.POISON, FSkinProp.IMG_POISON, POISON_CRITICAL},
+                {CounterEnumType.ENERGY, FSkinProp.IMG_ENERGY, Integer.MAX_VALUE},
+                {CounterEnumType.EXPERIENCE, FSkinProp.IMG_EXPERIENCE, Integer.MAX_VALUE},
+                {CounterEnumType.RAD, FSkinProp.IMG_RAD, Integer.MAX_VALUE},
+                {CounterEnumType.TICKET, FSkinProp.IMG_TICKET, Integer.MAX_VALUE}};
+        g.setFont(forge.toolbox.ModernTheme.boldFont().deriveFont(13f));
+        fm = g.getFontMetrics();
+        for (final Object[] c : counters) {
+            final int n = player.getCounters((CounterEnumType) c[0]);
+            if (n <= 0) { continue; }
+            final String t = String.valueOf(n);
+            final int cw = 30 + fm.stringWidth(t), ch = 24, cy = y + d / 2 - ch / 2;
+            forge.toolbox.ModernTheme.fillRound(g, new Color(10, 13, 18, 215), px, cy, cw, ch, ch / 2.0);
+            forge.toolbox.ModernTheme.strokeRound(g, forge.toolbox.ModernTheme.LINE_STRONG, px + 0.5, cy + 0.5, cw - 1, ch - 1, ch / 2.0, 1f);
+            FSkin.drawImage(g, FSkin.getImage((FSkinProp) c[1]), px + 5, cy + 4, 16, 16);
+            g.setColor(n >= (Integer) c[2] ? forge.toolbox.ModernTheme.DANGER : forge.toolbox.ModernTheme.TEXT);
+            g.drawString(t, px + 25, cy + (ch - fm.getHeight()) / 2 + fm.getAscent());
+            px += cw + 6;
+        }
+        g.dispose();
+    }
+
+    /** Modern UI: battlefield fills the cell; a strip along the outer edge carries avatar, counts and steps. */
+    private final class ModernFieldLayout implements java.awt.LayoutManager {
+        @Override public void addLayoutComponent(final String name, final java.awt.Component comp) { }
+        @Override public void removeLayoutComponent(final java.awt.Component comp) { }
+        @Override public java.awt.Dimension preferredLayoutSize(final java.awt.Container parent) { return parent.getSize(); }
+        @Override public java.awt.Dimension minimumLayoutSize(final java.awt.Container parent) { return new java.awt.Dimension(0, 0); }
+        @Override
+        public void layoutContainer(final java.awt.Container parent) {
+            final int w = parent.getWidth(), h = parent.getHeight();
+            final int stripY = mirrored ? 0 : h - STRIP_H;
+            scroller.setBounds(0, mirrored ? STRIP_H : 0, w, h - STRIP_H);
+            final int aw = 320;
+            avatarArea.setBounds(w / 2 - aw / 2, stripY, aw, STRIP_H);
+            final int sideW = Math.max(0, w / 2 - aw / 2 - 14);
+            final int chipsY = stripY + (STRIP_H - 28) / 2, phasesY = stripY + (STRIP_H - 24) / 2;
+            if (mirrored) {
+                phaseIndicator.setBounds(10, phasesY, sideW, 24);
+                detailsPanel.setBounds(w / 2 + aw / 2 + 4, chipsY, sideW, 28);
+            } else {
+                detailsPanel.setBounds(10, chipsY, sideW, 28);
+                phaseIndicator.setBounds(w / 2 + aw / 2 + 4, phasesY, sideW, 24);
+            }
+        }
+    }
 
     // ---- AI "thinking" timer bar over the avatar (shrinks to 0 at the AI timeout) ----
     private static final Color BAR_BG = new Color(0, 0, 0, 165);
@@ -212,6 +354,7 @@ public class VField implements IVDoc<CField> {
 
         this.matchUI = matchUI;
         this.player = p;
+        this.mirrored = mirror;
         LIVE_FIELDS.add(this);
         if (p != null) { tab.setText(Localizer.getInstance().getMessage("lblPlayField", p.getName())); }
         else { tab.setText(Localizer.getInstance().getMessage("lblNoPlayerForEDocID", docID.toString())); }
@@ -250,6 +393,11 @@ public class VField implements IVDoc<CField> {
         avatarArea.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(final MouseEvent e) {
+                if (forge.toolbox.ModernTheme.ENABLED) {
+                    avatarHover = true;
+                    avatarArea.repaint();
+                    return;
+                }
                 avatarArea.setOpaque(true);
                 if (!isHighlighted()) {
                     avatarArea.setBorder(new FSkin.LineSkinBorder(FSkin.getColor(FSkin.Colors.CLR_BORDERS)));
@@ -258,6 +406,11 @@ public class VField implements IVDoc<CField> {
 
             @Override
             public void mouseExited(final MouseEvent e) {
+                if (forge.toolbox.ModernTheme.ENABLED) {
+                    avatarHover = false;
+                    avatarArea.repaint();
+                    return;
+                }
                 avatarArea.setOpaque(false);
                 if (!isHighlighted()) {
                     avatarArea.setBorder(control.getMatchUI().isSelectable(player) ? borderAvatarSelectable : borderAvatarSimple);
@@ -287,25 +440,13 @@ public class VField implements IVDoc<CField> {
     public void populate() {
         final JPanel pnl = parentCell.getBody();
         if (forge.toolbox.ModernTheme.ENABLED) {
-            // a slim player rail (name, avatar, life, zones) and the phase strip, then the open battlefield
-            pnl.setLayout(new MigLayout("insets 6 6 6 0, gap 0"));
-            final JPanel rail = new JPanel(new MigLayout("insets 6 4 6 4, gap 0, wrap")) {
-                @Override
-                protected void paintComponent(final Graphics g) {
-                    final java.awt.Graphics2D g2 = forge.toolbox.ModernTheme.smooth(g.create());
-                    forge.toolbox.ModernTheme.fillRound(g2, forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.SURFACE, 205),
-                            0, 0, getWidth(), getHeight(), 12);
-                    forge.toolbox.ModernTheme.strokeRound(g2, forge.toolbox.ModernTheme.alpha(forge.toolbox.ModernTheme.LINE_STRONG, 160),
-                            0.5, 0.5, getWidth() - 1, getHeight() - 1, 12, 1f);
-                    g2.dispose();
-                }
-            };
-            rail.setOpaque(false);
-            rail.add(avatarArea, "w 140px!, h 44%!");
-            rail.add(detailsPanel, "w 140px!, hmin 0, grow, push, gaptop 4");
-            pnl.add(rail, "w 148px!, h 100%!");
-            pnl.add(phaseIndicator, "w 36px!, h 100%!, gapleft 4");
-            pnl.add(scroller, "w 100%-194px!, h 100%!");
+            pnl.setLayout(new ModernFieldLayout());
+            phaseIndicator.setHorizontal(!mirrored);
+            detailsPanel.setChipsAlignRight(mirrored);
+            pnl.add(avatarArea);
+            pnl.add(detailsPanel);
+            pnl.add(phaseIndicator);
+            pnl.add(scroller);
             return;
         }
         pnl.setLayout(new MigLayout("insets 0, gap 0"));
@@ -345,6 +486,10 @@ public class VField implements IVDoc<CField> {
         return this.tabletop;
     }
 
+    public boolean isMirrored() {
+        return mirrored;
+    }
+
     public JPanel getAvatarArea() {
         return this.avatarArea;
     }
@@ -364,12 +509,20 @@ public class VField implements IVDoc<CField> {
     /** Solid red frame once the player is picked, dashed frame while the player can be picked, none otherwise. */
     public void updateAvatarBorder() {
         final boolean highlighted = isHighlighted();
+        if (forge.toolbox.ModernTheme.ENABLED) {
+            avatarArea.setBorder((Border) null);
+            avatarArea.setOpaque(false);
+            avatarArea.repaint();
+            return;
+        }
         avatarArea.setBorder(highlighted ? borderAvatarHighlighted
                 : control.getMatchUI().isSelectable(player) ? borderAvatarSelectable : borderAvatarSimple);
         avatarArea.setOpaque(highlighted);
     }
 
     public void setAvatar(final SkinImage avatar) {
+        avatarImage = avatar;
+        avatarArea.repaint();
         lblAvatar.setIcon(avatar);
         lblAvatar.getResizeTimer().start();
     }

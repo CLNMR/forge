@@ -40,6 +40,16 @@ public class PhaseIndicator extends JPanel {
         add(lbl, CONSTRAINTS);
     }
 
+    /** Modern UI: lay the steps out in one row (the strip beside the player's avatar). */
+    public void setHorizontal(final boolean alignRight) {
+        removeAll();
+        setLayout(new MigLayout("insets 0, gap 3, aligny center" + (alignRight ? ", alignx right" : "")));
+        for (final PhaseLabel lbl : phaseLabels.values()) {
+            add(lbl, "w 20:31:31, h 22px!");
+        }
+        revalidate();
+    }
+
     public PhaseLabel getLabelFor(final PhaseType phaseType) {
         return phaseLabels.get(phaseType);
     }
