@@ -210,6 +210,37 @@ public class StaticAbilityCantAttackBlock {
         return true;
     }
 
+    /** The static ability that stops blocker from blocking attacker (blocker null: from being blocked at all), or null. */
+    public static StaticAbility findCantBlockByAbility(final Card attacker, final Card blocker) {
+        CardCollection list = new CardCollection(attacker);
+        if (blocker != null) {
+            list.add(blocker);
+        }
+        list.addAll(attacker.getGame().getCardsIn(ZoneType.STATIC_ABILITIES_SOURCE_ZONES));
+        for (final Card ca : list) {
+            for (final StaticAbility stAb : ca.getStaticAbilities()) {
+                if (stAb.checkConditions(StaticAbilityMode.CantBlockBy) && applyCantBlockByAbility(stAb, attacker, blocker)) {
+                    return stAb;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The static ability that stops blocker from blocking at all, or null. */
+    public static StaticAbility findCantBlockAbility(final Card blocker) {
+        CardCollection list = new CardCollection(blocker);
+        list.addAll(blocker.getGame().getCardsIn(ZoneType.STATIC_ABILITIES_SOURCE_ZONES));
+        for (final Card ca : list) {
+            for (final StaticAbility stAb : ca.getStaticAbilities()) {
+                if (stAb.checkConditions(StaticAbilityMode.CantBlock) && applyCantBlockAbility(stAb, blocker)) {
+                    return stAb;
+                }
+            }
+        }
+        return null;
+    }
+
     public static boolean cantBlockBy(final Card attacker, final Card blocker) {
         // add attacker and blocker first in case of LKI
         CardCollection list = new CardCollection(attacker);

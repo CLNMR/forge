@@ -51,6 +51,8 @@ public class InputBlock extends InputSyncronizedBase {
     // some cards may block several creatures at a time. (ex:  Two-Headed Dragon, Vanguard's Shield)
     private final Combat combat;
     private final Player defender;
+    // why the last click couldn't block; shown above the prompt until the next successful click
+    private String refusal = null;
 
     public InputBlock(final PlayerControllerHuman controller, final Player defender0, final Combat combat0) {
         super(controller);
@@ -79,12 +81,13 @@ public class InputBlock extends InputSyncronizedBase {
                 : localizer.getMessage("lblBlockWithN", blocking);
         getController().getGui().updateButtons(getOwner(), okLabel, localizer.getMessage("lblCancel"), true, false, true);
 
+        final String prefix = refusal == null ? "" : "<b><font color='#ff7b6b'>" + refusal + "</font></b>\n\n";
         if (currentAttacker == null) {
-            showMessage(localizer.getMessage("lblSelectBlockTarget"));
+            showMessage(prefix + localizer.getMessage("lblSelectBlockTarget"));
         } else {
             String attackerName = currentAttacker.isFaceDown() ? localizer.getMessage("lblMorph") : currentAttacker.getDisplayName() + " (" + currentAttacker.getId() + ")";
             String message = localizer.getMessage("lblSelectBlocker") + attackerName + " " + localizer.getMessage("lblOrSelectBlockTarget");
-            showMessage(message);
+            showMessage(prefix + message);
         }
 
         if (combat != null)
@@ -152,6 +155,9 @@ public class InputBlock extends InputSyncronizedBase {
                 isCorrectAction = true;
             } else {
                 isCorrectAction = CombatUtil.canBlock(currentAttacker, card, combat);
+                if (!isCorrectAction) {
+                    refusal = CombatUtil.getCantBlockReason(currentAttacker, card, combat);
+                }
                 if (isCorrectAction) {
                     combat.addBlocker(currentAttacker, card);
                     card.getGame().getMatch().fireEvent(new UiEventBlockerAssigned(
@@ -167,9 +173,12 @@ public class InputBlock extends InputSyncronizedBase {
                     }
                 }
             }
+        } else if (currentAttacker == null && card.isCreature() && card.getController() == defender) {
+            refusal = "Nothing to block yet: click an attacking creature first, then your blocker.";
         }
 
         if (isCorrectAction) {
+            refusal = null;
             card.getGame().fireEvent(new GameEventCombatChanged());
         }
 

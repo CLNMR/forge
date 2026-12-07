@@ -1026,6 +1026,104 @@ public class CombatUtil {
         return canBlock(attacker, blocker);
     }
 
+    /**
+     * Says in plain words why blocker can't block attacker right now, following the checks of
+     * {@link #canBlock(Card, Card, Combat)}. Null when the block is allowed.
+     */
+    public static String getCantBlockReason(final Card attacker, final Card blocker, final Combat combat) {
+        if (attacker == null || blocker == null || canBlock(attacker, blocker, combat)) {
+            return null;
+        }
+        final String b = nameOf(blocker);
+        final String a = nameOf(attacker);
+        final String cant = b + " can't block " + a;
+
+        // the blocker itself
+        if (!blocker.isCreature() || blocker.isBattle()) {
+            return b + " isn't a creature, so it can't block.";
+        }
+        if (blocker.isPhasedOut()) {
+            return b + " is phased out.";
+        }
+        if (blocker.isTapped() && !StaticAbilityCantAttackBlock.canBlockTapped(blocker)) {
+            return b + " is tapped. Tapped creatures can't block.";
+        }
+        if (blocker.hasKeyword("CARDNAME can't block.") || blocker.hasKeyword("CARDNAME can't attack or block.")) {
+            return b + " can't block.";
+        }
+        if (blocker.isDetained()) {
+            return b + " is detained, so it can't block.";
+        }
+        final StaticAbility cantBlock = StaticAbilityCantAttackBlock.findCantBlockAbility(blocker);
+        if (cantBlock != null) {
+            return b + " can't block. " + explain(cantBlock);
+        }
+        if ((blocker.hasKeyword("CARDNAME can't attack or block alone.") || blocker.hasKeyword("CARDNAME can't block alone."))
+                && blocker.getController().getCreaturesInPlay().size() < 2) {
+            return b + " can't block alone.";
+        }
+
+        if (combat != null) {
+            if (combat.isBlocking(blocker, attacker)) {
+                return b + " is already blocking " + a + ".";
+            }
+            final CardCollectionView blocking = combat.getAttackersBlockedBy(blocker);
+            if (!canBlockMoreCreatures(blocker, blocking)) {
+                return b + " is already blocking " + nameOf(blocking.get(0))
+                        + ". Right-click it to take it out of that block first.";
+            }
+            final CardCollection others = combat.getAllBlockers();
+            others.remove(blocker);
+            final int max = StaticAbilityBlockRestrict.blockRestrictNum(blocker.getController());
+            if (CardLists.count(others, CardPredicates.isController(blocker.getController())) >= max) {
+                return "You can't block with more than " + max + (max == 1 ? " creature." : " creatures.");
+            }
+            final int maxBlockers = StaticAbilityCantAttackBlock.getMinMaxBlocker(attacker, blocker.getController()).getRight();
+            if (maxBlockers == combat.getBlockers(attacker).size()) {
+                return a + " can't be blocked by more than " + maxBlockers + (maxBlockers == 1 ? " creature." : " creatures.");
+            }
+            final Player attacked = combat.getDefendingPlayerRelatedTo(attacker);
+            if (attacked != null && !attacked.sharesTeamWith(blocker.getController())) {
+                return a + " is attacking " + attacked.getName() + ", not you.";
+            }
+        }
+
+        // the attacker's evasion, or an effect on either card
+        final StaticAbility unblockable = StaticAbilityCantAttackBlock.findCantBlockByAbility(attacker, null);
+        if (unblockable != null) {
+            return a + " can't be blocked. " + explain(unblockable);
+        }
+        final StaticAbility evasion = StaticAbilityCantAttackBlock.findCantBlockByAbility(attacker, blocker);
+        if (evasion != null) {
+            return cant + ". " + explain(evasion);
+        }
+        if (combat != null && mustBlockAnAttacker(blocker, combat, null)) {
+            return b + " has to block another attacking creature if it can (a \"must be blocked\" effect).";
+        }
+        return cant + ".";
+    }
+
+    private static String nameOf(final Card c) {
+        return c.isFaceDown() ? "the face-down creature" : c.getName();
+    }
+
+    /** "Serra Angel has Flying (This creature can't be blocked except by creatures with flying or reach.)" */
+    private static String explain(final StaticAbility st) {
+        final Card host = st.getHostCard();
+        final String hostName = host == null ? "an effect" : nameOf(host);
+        String desc = st.toString().trim();
+        if (desc.isEmpty()) {
+            return "This comes from " + hostName + ".";
+        }
+        if (!desc.endsWith(".") && !desc.endsWith(")")) {
+            desc += ".";
+        }
+        if (st.getKeyword() != null) {
+            return hostName + " has " + desc;
+        }
+        return hostName + ": \u201c" + desc + "\u201d";
+    }
+
     // can the blocker block the attacker?
     /**
      * <p>
