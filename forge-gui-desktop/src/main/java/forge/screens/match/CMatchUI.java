@@ -164,6 +164,7 @@ public final class CMatchUI
     private final CMatchUIMenus menus = new CMatchUIMenus(this);
     private final Map<EDocID, IVDoc<? extends ICDoc>> myDocs;
     private final TargetingOverlay targetingOverlay = new TargetingOverlay(this);
+    private final CardMotion cardMotion = new CardMotion(this);
 
     private FCollectionView<PlayerView> sortedPlayers;
     private final Map<String, String> avatarImages = new HashMap<>();
@@ -352,6 +353,20 @@ public final class CMatchUI
     public CStack getCStack() {
         return cStack;
     }
+    public CardMotion getCardMotion() {
+        return cardMotion;
+    }
+
+    @Override
+    public int animateCombatDamage(final Map<CardView, GameEntityView> strikes) {
+        return cardMotion.lunge(strikes);
+    }
+
+    @Override
+    public void onSnapshotRestored() {
+        cardMotion.skipNextSettle();
+    }
+
     public TargetingOverlay getTargetingOverlay() {
         return targetingOverlay;
     }
@@ -429,6 +444,7 @@ public final class CMatchUI
         final List<VField> fields = new ArrayList<>();
         Singletons.getView().getLpnDocument().add(targetingOverlay.getPanel(), FView.TARGETING_LAYER);
         targetingOverlay.getPanel().setSize(Singletons.getControl().getDisplaySize());
+        cardMotion.attach();
 
         int i = 0;
         for (final PlayerView p : sortedPlayers) {
@@ -634,6 +650,7 @@ public final class CMatchUI
                 vField.updateZones();
             }
         }
+        cardMotion.requestSettle();
     }
 
     private List<PlayerZoneUpdate> tempShowZones(final Iterable<PlayerZoneUpdate> zonesToUpdate) {
@@ -797,6 +814,7 @@ public final class CMatchUI
                 updateCardsNetSafe(p.getCards(ZoneType.Battlefield));
             }
             FloatingZone.refreshAll();
+            cardMotion.requestSettle();
         });
     }
 
@@ -1061,7 +1079,10 @@ public final class CMatchUI
 
     @Override
     public void updateStack() {
-        FThreads.invokeInEdtNowOrLater(() -> getCStack().update());
+        FThreads.invokeInEdtNowOrLater(() -> {
+            getCStack().update();
+            cardMotion.requestSettle();
+        });
     }
 
     /**
@@ -1367,6 +1388,7 @@ public final class CMatchUI
         super.afterGameEnd();
         hideAffectedCards();
         Singletons.getView().getLpnDocument().remove(targetingOverlay.getPanel());
+        FThreads.invokeInEdtNowOrLater(cardMotion::detach);
         if (tutorialOverlay != null) {
             tutorialOverlay.detach();
         }
@@ -1761,6 +1783,7 @@ public final class CMatchUI
 
     @Override
     public void handleLandPlayed(CardView land) {
+        cardMotion.noteFromHand(land);
         if (ForgeConstants.LAND_PLAYED_NOTIFICATION_NEVER.equals(FModel.getPreferences().getPref(FPref.UI_LAND_PLAYED_NOTIFICATION_POLICY))) {
             return;
         }

@@ -963,6 +963,24 @@ public class Combat {
         final Game game = playerWhoAttacks.getGame();
         game.copyLastState();
 
+        // tell the GUI who strikes whom, so it can show the blow before the damage lands
+        final Map<forge.game.card.CardView, forge.game.GameEntityView> strikes = new LinkedHashMap<>();
+        for (Table.Cell<Card, GameEntity, Integer> cell : damageMap.get().cellSet()) {
+            final Card source = cell.getRowKey();
+            if (cell.getValue() == null || cell.getValue() <= 0 || !isAttacking(source)) {
+                continue;
+            }
+            final CardCollectionView blockers = getBlockers(source);
+            final GameEntity struck = blockers.contains(cell.getColumnKey()) || blockers.isEmpty()
+                    ? cell.getColumnKey() : blockers.get(0);
+            strikes.putIfAbsent(source.getView(), struck instanceof Card c ? c.getView()
+                    : struck instanceof Player p ? p.getView() : null);
+        }
+        strikes.values().removeIf(java.util.Objects::isNull);
+        if (!strikes.isEmpty()) {
+            game.fireEvent(new forge.game.event.GameEventCombatDamage(strikes));
+        }
+
         CardDamageTable preventMap = new CardDamageTable();
         GameEntityCounterTable counterTable = new GameEntityCounterTable();
 

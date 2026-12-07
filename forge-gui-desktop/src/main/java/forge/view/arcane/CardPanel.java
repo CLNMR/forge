@@ -336,6 +336,10 @@ public class CardPanel extends SkinnedPanel implements CardContainer, IDisposabl
         if (!displayEnabled) {
             return;
         }
+        if (card != null && !isAnimationPanel && matchUI != null && matchUI.getCardMotion().isHidden(card)
+                && (getParent() instanceof PlayArea || getParent() instanceof HandArea)) {
+            return; // a copy of this card is flying here; it shows once that lands
+        }
         if (!isValid()) {
             super.validate();
         }

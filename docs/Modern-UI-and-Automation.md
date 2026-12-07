@@ -38,6 +38,15 @@ pulsing components repainting, and stops when nothing moves.
   towards the defender, damage flashes red with a floating number, life changes float off the
   portrait with a green or red flash, and each new turn is announced with a banner across the
   board (`screens/match/ModernTurnBanner.java`).
+- Cards fly between zones (`screens/match/CardMotion.java`): from the hand to the stack, from the
+  stack onto the battlefield, lands straight from the hand, and permanents off the battlefield to
+  their owner's graveyard, exile or library counter. Cards from a hand you can't see fly out of
+  its counter. After each batch of GUI updates CardMotion records where every visible card is and
+  flies the ones whose zone changed; the real panel stays hidden until its copy lands.
+- When combat damage is dealt each attacker lunges at its blocker or at the player it attacks.
+  The engine announces the blows first (`GameEventCombatDamage`) and the game waits until they
+  land, so damage numbers and dying creatures follow the hit. `-Dforge.motionSlow=5` plays all of
+  this five times slower, for checking it frame by frame.
 - The OK button breathes and catches a light sweep while it waits for you; the board sits on a
   lit floor with a faint duelling circle.
 

@@ -440,6 +440,19 @@ public class FControlGameEventHandler extends IGameEventVisitor.Base<Void> {
     }
 
     @Override
+    public Void visit(final GameEventCombatDamage event) {
+        final int waitMs = matchController.animateCombatDamage(event.strikes());
+        if (waitMs > 0 && !GuiBase.getInterface().isGuiThread()) {
+            try {
+                Thread.sleep(waitMs); // let the attackers reach their targets before damage and deaths show
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        return null;
+    }
+
+    @Override
     public Void visit(final GameEventCombatUpdate event) {
         if (!GuiBase.isNetPlay(matchController))
             return null; //not needed if single player only...

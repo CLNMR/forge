@@ -160,6 +160,15 @@ public class VStack implements IVDoc<CStack> {
         SwingUtilities.invokeLater(scroller::scrollToTop);
     }
 
+    /** The entries currently shown, top of the stack first. */
+    public java.util.List<StackInstanceTextArea> getEntries() {
+        final java.util.List<StackInstanceTextArea> entries = new java.util.ArrayList<>();
+        for (final java.awt.Component c : ((java.awt.Container) scroller.getViewport().getView()).getComponents()) {
+            if (c instanceof StackInstanceTextArea e) { entries.add(e); }
+        }
+        return entries;
+    }
+
     /** Repaints the entries, for when a stack target was marked, picked or unmarked (the outline is painted per entry). */
     public void repaintSelection() {
         scroller.repaint();
@@ -175,6 +184,11 @@ public class VStack implements IVDoc<CStack> {
         private final StackItemView item;
         private final CachedCardImage cachedImage;
         private Color identityColor = Color.GRAY;
+
+        /** Where the card picture is drawn in this entry. */
+        public java.awt.Rectangle getThumbnailBounds() {
+            return new java.awt.Rectangle(PADDING, PADDING, CARD_WIDTH, CARD_HEIGHT);
+        }
 
         public StackItemView getItem() {
             return item;
@@ -320,7 +334,7 @@ public class VStack implements IVDoc<CStack> {
 
             //draw image for source card
             final BufferedImage img = cachedImage.getImage();
-            if (img != null) {
+            if (img != null && !controller.getMatchUI().getCardMotion().isHidden(item.getSourceCard())) {
                 g2d.drawImage(img, null, PADDING, PADDING);
             }
 

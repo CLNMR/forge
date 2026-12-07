@@ -49,6 +49,14 @@ public interface IGuiGame {
      * (learned at lobby handshake), letting the host pick code paths that
      * are actually implemented on the target.
      */
+    /**
+     * Combat damage is about to be dealt: show each attacker striking its target. Called on the game
+     * thread; returns how many milliseconds the game should wait so the blow lands before the damage.
+     */
+    default int animateCombatDamage(Map<CardView, GameEntityView> strikes) {
+        return 0;
+    }
+
     default boolean isLibgdxPort() {
         return GuiBase.getInterface().isLibgdxPort();
     }

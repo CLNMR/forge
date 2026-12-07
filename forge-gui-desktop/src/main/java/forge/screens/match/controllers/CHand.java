@@ -173,8 +173,15 @@ public class CHand implements ICDoc {
 
             if (Singletons.getView().getFrame().isShowing()) {
                 final CardPanel animationPanel = new CardPanel(matchUI, placeholder.getCard());
-                Animation.moveCard(startX, startY, startWidth, endX, endY, endWidth, animationPanel, placeholder,
-                        layeredPane, 500);
+                // a card returning from the battlefield or the stack flies from there, a drawn one from the library
+                final Rectangle seen = matchUI.getCardMotion().lastSeen(placeholder.getCard(), layeredPane);
+                if (seen != null) {
+                    Animation.moveCard(seen.x, seen.y, seen.width, endX, endY, endWidth, animationPanel, placeholder,
+                            layeredPane, 450);
+                } else {
+                    Animation.moveCard(startX, startY, startWidth, endX, endY, endWidth, animationPanel, placeholder,
+                            layeredPane, 500);
+                }
             }
             else {
                 Animation.moveCard(placeholder);

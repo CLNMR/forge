@@ -160,6 +160,11 @@ public class PlayerDetailsPanel extends JPanel {
         }
     }
 
+    /** The counter chip for a zone, or null if this panel has none. */
+    public Component getZoneLabel(final ZoneType zone) {
+        return zoneLabels.get(zone);
+    }
+
     public Component getLblLibrary() {
         return zoneLabels.get(ZoneType.Library);
     }
