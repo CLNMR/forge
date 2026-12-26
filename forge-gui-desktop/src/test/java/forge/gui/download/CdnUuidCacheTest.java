@@ -1,5 +1,6 @@
 package forge.gui.download;
 
+import forge.localinstance.properties.ForgeConstants;
 import org.testng.Assert;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
@@ -84,6 +85,16 @@ public class CdnUuidCacheTest {
     }
 
     // --- happy path ---
+
+    @Test
+    public void versionedUuid_keepsVersionAsQuery() {
+        // The CDN serves a superseded scan at the bare URL; only the versioned one is current.
+        String url = ScryfallSetSync.uuidFromUrl(
+                "https://cards.scryfall.io/normal/front/8/5/853bf74d-0b61-43df-9018-0b40b624a9d1.jpg?1792753641");
+        Assert.assertEquals(url, "853bf74d-0b61-43df-9018-0b40b624a9d1?1792753641");
+        Assert.assertEquals(CdnUuidCache.cdnUrl(url, "front", "normal"), ForgeConstants.URL_SCRYFALL_CDN
+                + "normal/front/8/5/853bf74d-0b61-43df-9018-0b40b624a9d1.jpg?1792753641");
+    }
 
     @Test
     public void englishFront_returnsCorrectCdnUrl() {

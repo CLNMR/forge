@@ -376,13 +376,17 @@ public final class CdnUuidCache {
     /**
      * Builds the deterministic Scryfall CDN URL for a card UUID.
      *
-     * @param uuid Scryfall card UUID
+     * @param uuid Scryfall card UUID, optionally followed by {@code ?version}
      * @param side {@code "front"} or {@code "back"}
      * @param size {@code "normal"} or {@code "art_crop"}
      */
     public static String cdnUrl(String uuid, String side, String size) {
+        // uuid may carry the image version as "uuid?1792753641"; keep it as the URL query
+        final int q = uuid.indexOf('?');
+        final String id = q >= 0 ? uuid.substring(0, q) : uuid;
+        final String version = q >= 0 ? uuid.substring(q) : "";
         return ForgeConstants.URL_SCRYFALL_CDN + size + "/" + side
-                + "/" + uuid.charAt(0) + "/" + uuid.charAt(1) + "/" + uuid + ".jpg";
+                + "/" + id.charAt(0) + "/" + id.charAt(1) + "/" + id + ".jpg" + version;
     }
 
     // -------------------------------------------------------------------------

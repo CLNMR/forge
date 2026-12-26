@@ -116,15 +116,21 @@ final class ScryfallSetSync {
         return imageUris.has("normal") ? imageUris.get("normal").getAsString() : null;
     }
 
-    /** UUID segment of a Scryfall CDN URL, or {@code null} for a non-CDN placeholder URL. */
-    private static String uuidFromUrl(String url) {
+    /**
+     * UUID segment of a Scryfall CDN URL plus its version query ({@code uuid?1792753641}), or
+     * {@code null} for a non-CDN placeholder URL. The version matters: the CDN keeps serving a
+     * superseded scan (often a preview in another language) at the bare URL for up to a year.
+     */
+    static String uuidFromUrl(String url) {
         if (url == null || !url.contains("cards.scryfall.io")) return null;
         int qmark = url.indexOf('?');
         String path = qmark >= 0 ? url.substring(0, qmark) : url;
+        String version = qmark >= 0 ? url.substring(qmark + 1) : "";
         int slash = path.lastIndexOf('/');
         String filename = slash >= 0 ? path.substring(slash + 1) : path;
         int dot = filename.lastIndexOf('.');
-        return dot >= 0 ? filename.substring(0, dot) : filename;
+        String uuid = dot >= 0 ? filename.substring(0, dot) : filename;
+        return version.matches("\\d+") ? uuid + "?" + version : uuid;
     }
 
     private static String searchUrl(String setCode) throws UnsupportedEncodingException {

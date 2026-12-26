@@ -246,7 +246,7 @@ public final class ForgeConstants {
     }
 
     // data that is only in the profile dirs
-    public static final String CACHE_CDN_UUID_DIR         = CACHE_DIR + "cdn_uuid" + PATH_SEPARATOR;
+    public static final String CACHE_CDN_UUID_DIR         = CACHE_DIR + "cdn_uuid_v2" + PATH_SEPARATOR; // v2: entries carry the image version
     public static final String USER_QUEST_DIR             = USER_DIR + "quest" + PATH_SEPARATOR;
     public static final String USER_QUEST_WORLD_DIR       = USER_QUEST_DIR + "world" + PATH_SEPARATOR;
     public static final String USER_CONQUEST_DIR          = USER_DIR + "conquest" + PATH_SEPARATOR;
