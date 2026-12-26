@@ -59,8 +59,10 @@ pulsing components repainting, and stops when nothing moves.
   choices, orange for attackers, purple for chosen cards. The full card is in the Card Picture panel.
 - **Hand** cards are full scans in one centred row as tall as the hand area allows; they overlap
   rather than shrink. Text overlays only appear when a scan is missing.
-- **Board layout**: the match uses `res/defaults/match_modern_v2.xml` (saved separately as
-  `match_modern_v2.xml` in the user preferences, so the classic layout stays untouched). Both fields
+- **Board layout**: the match uses `res/defaults/match_modern_v3.xml` (saved separately as
+  `match_modern_v3.xml` in the user preferences, so the classic layout stays untouched). The right
+  column shows the stack (tabbed with combat) above the log (tabbed with dependencies), so both are
+  visible at once. With more than two players every opponent gets a column across the top. Both fields
   and the hand form one open board without captions or panel fills, and a gold seam marks where
   the two sides meet. Each field has a slim strip on its outer edge: a round portrait with the
   life total in the middle (top for the opponent, bottom for you; the ring turns gold when the

@@ -9,9 +9,11 @@
 	<cell x="0.0" y="0.71" w="0.78" h="0.29">
 		<doc>HAND_0</doc>
 	</cell>
-	<cell x="0.78" y="0.0" w="0.22" h="0.69">
+	<cell x="0.78" y="0.0" w="0.22" h="0.33">
 		<doc>REPORT_STACK</doc>
 		<doc>REPORT_COMBAT</doc>
+	</cell>
+	<cell x="0.78" y="0.33" w="0.22" h="0.36">
 		<doc>REPORT_LOG</doc>
 		<doc>REPORT_DEPENDENCIES</doc>
 	</cell>
