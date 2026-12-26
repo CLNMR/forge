@@ -64,6 +64,21 @@ public class VMatchUI implements IVTopLevelUI {
     }
 
     /**
+     * The modern board hides cell tab strips, so tabbed opponent fields would be unreachable.
+     * It always lays opponents out side by side across the top row, whatever the classic
+     * multiplayer layout preference says.
+     */
+    public static String multiplayerFieldLayout() {
+        return forge.toolbox.ModernTheme.ENABLED ? "ROWS"
+                : FModel.getPreferences().getPref(FPref.UI_MULTIPLAYER_FIELD_LAYOUT);
+    }
+
+    public static String multiplayerFieldPanels() {
+        return forge.toolbox.ModernTheme.ENABLED ? "SPLIT"
+                : FModel.getPreferences().getPref(FPref.UI_MULTIPLAYER_FIELD_PANELS);
+    }
+
+    /**
      * Computes the full available region for field cells in a given row by
      * scanning non-field cells. Returns a RectangleOfDouble covering the
      * horizontal span between adjacent non-field cells.
@@ -177,7 +192,7 @@ public class VMatchUI implements IVTopLevelUI {
         }
 
         final boolean sortFieldsEnabled = lstFields.size() > 2
-                && !"OFF".equals(FModel.getPreferences().getPref(FPref.UI_MULTIPLAYER_FIELD_LAYOUT));
+                && !"OFF".equals(multiplayerFieldLayout());
 
         // Clean up any existing dynamic split cells before re-assigning.
         if (sortFieldsEnabled) {
@@ -289,11 +304,11 @@ public class VMatchUI implements IVTopLevelUI {
             return;
         }
         final ForgePreferences preferences = FModel.getPreferences();
-        final String layout = preferences.getPref(FPref.UI_MULTIPLAYER_FIELD_LAYOUT);
+        final String layout = multiplayerFieldLayout();
         // OFF disables all field layout features — use vanilla i%2 tabbed behavior.
         final boolean rowsMode = "ROWS".equals(layout);
         final boolean splitMode = !"OFF".equals(layout)
-                && "SPLIT".equals(preferences.getPref(FPref.UI_MULTIPLAYER_FIELD_PANELS));
+                && "SPLIT".equals(multiplayerFieldPanels());
 
         // When ROWS mode is active and c0/c1 share the same row (e.g.
         // side-by-side layout after gap-fill), rearrange them vertically

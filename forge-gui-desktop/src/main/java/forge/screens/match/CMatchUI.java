@@ -1311,7 +1311,7 @@ public final class CMatchUI
             players = new FCollection<>(new PlayerView[]{players.get(1), players.get(0)});
         }
         // Multiplayer: sort by turn order with local player first
-        final String layout = FModel.getPreferences().getPref(FPref.UI_MULTIPLAYER_FIELD_LAYOUT);
+        final String layout = VMatchUI.multiplayerFieldLayout();
         if (players.size() > 2 && myPlayers != null && myPlayers.size() >= 1
                 && !"OFF".equals(layout)) {
             players = new FCollection<>(sortPlayersForMultiplayer(players, myPlayers.get(0), "ROWS".equals(layout)));

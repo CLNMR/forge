@@ -149,6 +149,11 @@ public class VField implements IVDoc<CField> {
 
     /** Height of the strip holding the avatar, card counts and phase steps in the modern UI. */
     private static final int STRIP_H = 76;
+    /** Below this width the strip stacks counts and steps beside the portrait instead of flanking it. */
+    private static final int NARROW_W = 1150;
+    private boolean narrowStrip;
+    /** Extra strip height a narrow field uses for its own row of steps. */
+    private static final int NARROW_PHASE_ROW = 28;
     private boolean avatarHover;
     private SkinImage avatarImage;
     private final boolean mirrored;
@@ -282,6 +287,24 @@ public class VField implements IVDoc<CField> {
         @Override
         public void layoutContainer(final java.awt.Container parent) {
             final int w = parent.getWidth(), h = parent.getHeight();
+            final boolean narrow = w < NARROW_W;
+            if (narrow != narrowStrip) {
+                narrowStrip = narrow;
+                detailsPanel.setChipsAlignRight(mirrored && !narrow);
+            }
+            if (narrow) {
+                // Narrow field (one of several opponents side by side): portrait and card counts
+                // in one row, the steps on a full-width row on the battlefield side of it.
+                final int sh = STRIP_H + NARROW_PHASE_ROW;
+                final int stripY = mirrored ? 0 : h - sh;
+                scroller.setBounds(0, mirrored ? sh : 0, w, h - sh);
+                final int rowY = mirrored ? stripY : stripY + NARROW_PHASE_ROW;
+                final int aw = 230, x0 = aw + 4;
+                avatarArea.setBounds(0, rowY, aw, STRIP_H);
+                detailsPanel.setBounds(x0, rowY + (STRIP_H - 28) / 2, Math.max(0, w - x0 - 8), 28);
+                phaseIndicator.setBounds(10, mirrored ? stripY + STRIP_H : stripY + 2, Math.max(0, w - 20), 24);
+                return;
+            }
             final int stripY = mirrored ? 0 : h - STRIP_H;
             scroller.setBounds(0, mirrored ? STRIP_H : 0, w, h - STRIP_H);
             final int aw = 320;
