@@ -84,9 +84,46 @@ public class TargetingOverlay {
         @Override
         public boolean equals(Object obj)
         {
-        	Arc arc = (Arc)obj;
+        	if (!(obj instanceof Arc arc)) { return false; }
         	return ((arc.x1 == x1) && (arc.x2 == x2) && (arc.y1 == y1) && (arc.y2 == y2));
         }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(x1, y1, x2, y2);
+        }
+
+        /** The area the arrow may cover, including its bend, head and glow. */
+        private java.awt.Rectangle bounds() {
+            final int grow = 40 + (int) (Math.hypot(x2 - x1, y2 - y1) * 0.2);
+            final java.awt.Rectangle r = new java.awt.Rectangle(Math.min(x1, x2), Math.min(y1, y2),
+                    Math.abs(x2 - x1), Math.abs(y2 - y1));
+            r.grow(grow, grow);
+            return r;
+        }
+    }
+
+    /** The arrows as last drawn, per colour, so a repaint only touches what changed. */
+    private List<List<Arc>> paintedArcs = List.of(List.of(), List.of(), List.of());
+
+    /**
+     * Repaints where arrows appeared, moved or vanished. (This used to repaint the whole window on
+     * every overlay paint, which turned every small repaint, such as a pulsing button or a card in
+     * flight, into a full-window repaint.)
+     */
+    private void repaintChangedArcs() {
+        final List<List<Arc>> now = List.of(new ArrayList<>(arcsFriend), new ArrayList<>(arcsFoeAtk), new ArrayList<>(arcsFoeDef));
+        if (now.equals(paintedArcs)) { return; }
+        java.awt.Rectangle dirty = null;
+        for (final List<List<Arc>> set : List.of(paintedArcs, now)) {
+            for (final List<Arc> arcs : set) {
+                for (final Arc a : arcs) {
+                    dirty = dirty == null ? a.bounds() : dirty.union(a.bounds());
+                }
+            }
+        }
+        paintedArcs = now;
+        if (dirty != null) { pnl.repaint(dirty); }
     }
 
     private final Set<CardView> cardsVisualized = new HashSet<>();
@@ -691,9 +728,7 @@ public class TargetingOverlay {
 
             if (arcsFoeAtk.isEmpty() && arcsFoeDef.isEmpty() && arcsFriend.isEmpty()) {
                 if (assembled) {
-                    // We still need to repaint to get rid of visual artifacts
-                    // The original (non-throttled) code did not do this repaint.
-                    FView.SINGLETON_INSTANCE.getFrame().repaint();
+                    repaintChangedArcs(); // erase arrows that are gone
                 }
                 return;
             }
@@ -725,7 +760,7 @@ public class TargetingOverlay {
             drawArcs(g2d, colorCombat, arcsFoeDef);
 
             if (assembled || !useThrottling) {
-                FView.SINGLETON_INSTANCE.getFrame().repaint(); // repaint the match UI
+                repaintChangedArcs();
             }
         }
     }
@@ -745,7 +780,7 @@ public class TargetingOverlay {
             final GameView gameView = matchUI.getGameView();
             if (gameView != null) {
                 assembleArcs(gameView.getCombat(), true); // Force update despite timer
-                FView.SINGLETON_INSTANCE.getFrame().repaint(); // repaint the match UI
+                repaintChangedArcs();
             }
         }
         @Override

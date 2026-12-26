@@ -65,6 +65,7 @@ public class ScaledImagePanel extends JPanel {
      */
     public final void setImage(final BufferedImage srcImage) {
         this.srcImage = srcImage;
+        if (srcImage == null) { baked = null; bakedFrom = null; }
     }
 
     /**
@@ -110,11 +111,8 @@ public class ScaledImagePanel extends JPanel {
         //resizer.setUnsharpenMask(UnsharpenMask.Soft);
         BufferedImage img = getSrcImage(); //resizer.filter(getSrcImage(), null);
         if (forge.toolbox.ModernTheme.ENABLED) {
-            final java.awt.Graphics2D g2 = (java.awt.Graphics2D) g;
-            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            final float arc = Math.max(8f, sz.width * 0.085f);
-            g2.clip(new java.awt.geom.RoundRectangle2D.Float(0, 0, sz.width, sz.height, arc, arc));
+            paintModern((java.awt.Graphics2D) g, img, sz);
+            return;
         }
         float screenScale = GuiBase.getInterface().getScreenScale();
 
@@ -136,6 +134,35 @@ public class ScaledImagePanel extends JPanel {
             int y = Math.round((sz.height / 2) - (img.getHeight() / screenScale / 2));
             g.drawImage(img, x, y, x + sz.width, y + sz.height, 0, 0, img.getWidth(), img.getHeight(), null);
         }
+    }
+
+    /** The picture at its exact on-screen pixel size with rounded corners, so painting it is a plain blit. */
+    private BufferedImage baked, bakedFrom;
+    private long bakedAt;
+    private javax.swing.Timer rebake;
+
+    private void paintModern(final java.awt.Graphics2D g2, final BufferedImage img, final Dimension sz) {
+        if (sz.width <= 0 || sz.height <= 0) { return; }
+        final double scale = forge.toolbox.RoundedImages.deviceScale(g2);
+        final int w = (int) Math.round(sz.width * scale), h = (int) Math.round(sz.height * scale);
+        final boolean stale = baked == null || bakedFrom != img || baked.getWidth() != w || baked.getHeight() != h;
+        final long now = System.currentTimeMillis();
+        if (stale) {
+            if (baked != null && bakedFrom == img && now - bakedAt < 150) {
+                // resized again right away (the hand reflowing): stretch the last one until the size settles
+                if (rebake == null) {
+                    rebake = new javax.swing.Timer(160, e -> repaint());
+                    rebake.setRepeats(false);
+                }
+                rebake.restart();
+            } else {
+                baked = forge.toolbox.RoundedImages.bake(img, w, h, (float) (Math.max(8f, sz.width * 0.085f) / 2 * scale));
+                bakedFrom = img;
+                bakedAt = now;
+            }
+        }
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.drawImage(baked, 0, 0, sz.width, sz.height, null);
     }
 
     /**

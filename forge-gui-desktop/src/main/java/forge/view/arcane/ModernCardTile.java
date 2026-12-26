@@ -111,7 +111,7 @@ final class ModernCardTile {
 
     // ---------------------------------------------------------------- art
 
-    /** The illustration cropped to fill a w x h pixel tile, or null while the scan is not available. */
+    /** The illustration cropped to fill a w x h pixel tile with rounded corners, or null while the scan is not available. */
     static BufferedImage art(final CardView card, final Iterable<PlayerView> viewers, final int w, final int h) {
         if (w < 4 || h < 4) { return null; }
         final String key = card.getCurrentState().getImageKey(viewers);
@@ -175,6 +175,9 @@ final class ModernCardTile {
             rg.drawImage(crop, 0, 0, w, h, null);
             rg.dispose();
         }
+        // round the corners now, so painting the tile is a plain blit rather than a clipped draw
+        final float screenScale = forge.gui.GuiBase.getInterface().getScreenScale();
+        result = forge.toolbox.RoundedImages.bake(result, w, h, Math.max(5f * screenScale, w * 0.075f));
         ART_CACHE.put(cacheKey, result);
         return result;
     }
@@ -215,8 +218,6 @@ final class ModernCardTile {
 
         final int bw = Math.max(2, Math.round(w * 0.025f));
         final int ax = x + bw, ay = y + bw, aw = w - bw * 2, ah = h - bw * 2;
-        final Shape oldClip = g.getClip();
-        g.clip(shape(ax, ay, aw, ah));
         BufferedImage img = null;
         if (canShow || card.isFaceDown()) {
             img = art(card, viewers, Math.round(aw * screenScale), Math.round(ah * screenScale));
@@ -224,15 +225,17 @@ final class ModernCardTile {
         if (img != null) {
             final Object oldInterp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(img, ax, ay, aw, ah, null);
+            g.drawImage(img, ax, ay, aw, ah, null); // corners are already rounded: no clip needed
             if (oldInterp != null) { g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldInterp); }
         } else {
             // no scan yet: a tinted plate with the name in the middle
+            final Shape oldClip = g.getClip();
+            g.clip(shape(ax, ay, aw, ah));
             g.setPaint(new GradientPaint(ax, ay, ModernTheme.mix(frame, ModernTheme.SURFACE_2, 0.55), ax, ay + ah,
                     ModernTheme.mix(frame, ModernTheme.BG, 0.8)));
             g.fillRect(ax, ay, aw, ah);
+            g.setClip(oldClip);
         }
-        g.setClip(oldClip);
 
         // frame: a coloured hairline with a light inner edge
         g.setStroke(new BasicStroke(Math.max(1.5f, w * 0.018f)));

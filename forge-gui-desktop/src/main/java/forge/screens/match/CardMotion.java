@@ -69,6 +69,8 @@ public final class CardMotion {
     private final Set<Integer> onStack = new HashSet<>();
     private final Set<Integer> playedFromHand = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private boolean settleQueued, skipNext, attached;
+    /** What the flights covered in the last frame: the next frame repaints that and their new area only. */
+    private Rectangle drawn;
 
     CardMotion(final CMatchUI matchUI) {
         this.matchUI = matchUI;
@@ -85,6 +87,7 @@ public final class CardMotion {
         attached = false;
         timer.stop();
         flights.clear();
+        drawn = null;
         hidden.clear();
         limbo.clear();
         limboSince.clear();
@@ -371,7 +374,20 @@ public final class CardMotion {
         f.start = System.currentTimeMillis() + f.delay;
         flights.add(f);
         if (!timer.isRunning()) { timer.start(); }
-        layer.repaint();
+        repaintFlights();
+    }
+
+    /** Repaints only where flights were drawn last frame and where they are now, not the whole screen. */
+    private void repaintFlights() {
+        final long now = System.currentTimeMillis();
+        Rectangle area = null;
+        for (final Flight f : flights) {
+            final Rectangle b = f.bounds(now);
+            if (b != null) { area = area == null ? b : area.union(b); }
+        }
+        final Rectangle dirty = drawn == null ? area : area == null ? drawn : drawn.union(area);
+        drawn = area;
+        if (dirty != null) { layer.repaint(dirty); }
     }
 
     private void tick() {
@@ -394,6 +410,7 @@ public final class CardMotion {
                 }
             }
         }
+        repaintFlights();
         if (flights.isEmpty()) {
             timer.stop();
             if (!hidden.isEmpty()) { // nothing is flying any more: nothing may stay invisible
@@ -401,7 +418,6 @@ public final class CardMotion {
                 for (final VField fv : matchUI.getFieldViews()) { fv.getTabletop().repaint(); }
             }
         }
-        layer.repaint();
     }
 
     private CardView cardOf(final int id) {
@@ -454,6 +470,8 @@ public final class CardMotion {
 
     private static final class Flight {
         final BufferedImage img;
+        /** The card with its corners cut away, drawn without a clip (a clipped draw is slow software rendering). */
+        private BufferedImage rounded;
         final Rectangle2D from, to;
         final int ms;
         int cardId = -1, delay;
@@ -473,10 +491,28 @@ public final class CardMotion {
             return now < start ? 0f : Math.min(1f, (now - start) / (float) ms);
         }
 
+        /** Where and how the card is drawn at a moment: centre, size, angle, opacity and shadow. */
+        private record Pose(double cx, double cy, double w, double h, double angle, float alpha, double shadow) { }
+
         void paint(final Graphics2D g0, final long now) {
+            final Pose p = pose(now);
+            if (p != null) { draw(g0, p.cx, p.cy, p.w, p.h, p.angle, p.alpha, p.shadow); }
+        }
+
+        /** The area painted at this moment, with room for the shadow; null when nothing is drawn. */
+        Rectangle bounds(final long now) {
+            final Pose p = pose(now);
+            if (p == null) { return null; }
+            final double cos = Math.abs(Math.cos(p.angle)), sin = Math.abs(Math.sin(p.angle));
+            final double bw = p.w * cos + p.h * sin, bh = p.w * sin + p.h * cos;
+            final int pad = 18; // shadow offset plus antialiasing
+            return new Rectangle((int) Math.floor(p.cx - bw / 2) - pad, (int) Math.floor(p.cy - bh / 2) - pad,
+                    (int) Math.ceil(bw) + 2 * pad, (int) Math.ceil(bh) + 2 * pad);
+        }
+
+        private Pose pose(final long now) {
             if (now < start) {
-                if (lunge) { draw(g0, from.getCenterX(), from.getCenterY(), from.getWidth(), from.getHeight(), 0, 1f, 0); }
-                return;
+                return lunge ? new Pose(from.getCenterX(), from.getCenterY(), from.getWidth(), from.getHeight(), 0, 1f, 0) : null;
             }
             final float t = progress(now);
             if (lunge) {
@@ -488,9 +524,8 @@ public final class CardMotion {
                 final double len = Math.max(1, Math.hypot(dx, dy));
                 final double reach = Math.max(0, len - (from.getHeight() + to.getHeight()) * 0.42) / len;
                 final double s = 1 + 0.12 * k;
-                draw(g0, from.getCenterX() + dx * reach * k, from.getCenterY() + dy * reach * k,
+                return new Pose(from.getCenterX() + dx * reach * k, from.getCenterY() + dy * reach * k,
                         from.getWidth() * s, from.getHeight() * s, 0, 1f, k);
-                return;
             }
             final double e = ModernFx.easeInOut(t);
             final double cx = lerp(from.getCenterX(), to.getCenterX(), e);
@@ -504,7 +539,7 @@ public final class CardMotion {
             } else if (!arriving) {
                 alpha = (float) (1 - (1 - alphaEnd) * e * e);
             }
-            draw(g0, cx, cy, w, h, lerp(angleFrom, angleTo, e), alpha, Math.sin(Math.PI * e));
+            return new Pose(cx, cy, w, h, lerp(angleFrom, angleTo, e), alpha, Math.sin(Math.PI * e));
         }
 
         private void draw(final Graphics2D g0, final double cx, final double cy, final double w, final double h,
@@ -512,7 +547,6 @@ public final class CardMotion {
             final Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0f, Math.min(1f, alpha))));
             g.translate(cx, cy);
             if (angle != 0) { g.rotate(angle); }
@@ -522,10 +556,12 @@ public final class CardMotion {
                 g.setColor(new Color(0, 0, 0, (int) Math.round(70 + 50 * shadow)));
                 g.fill(new RoundRectangle2D.Double(-w / 2 + off * 0.4, -h / 2 + off, w, h, arc * 2, arc * 2));
             }
-            if (!lunge) {
-                g.setClip(new RoundRectangle2D.Double(-w / 2, -h / 2, w, h, arc * 2, arc * 2));
+            if (!lunge && rounded == null) {
+                rounded = forge.toolbox.RoundedImages.bake(img, img.getWidth(), img.getHeight(),
+                        Math.min(img.getWidth(), img.getHeight()) * 0.06f);
             }
-            g.drawImage(img, (int) Math.round(-w / 2), (int) Math.round(-h / 2), (int) Math.round(w), (int) Math.round(h), null);
+            g.drawImage(lunge ? img : rounded, (int) Math.round(-w / 2), (int) Math.round(-h / 2),
+                    (int) Math.round(w), (int) Math.round(h), null);
             g.dispose();
         }
 

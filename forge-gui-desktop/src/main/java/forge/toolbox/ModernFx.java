@@ -34,7 +34,10 @@ public final class ModernFx {
     private static final class Live {
         final Component c;
         final BooleanSupplier stillNeeded;
-        Live(final Component c, final BooleanSupplier stillNeeded) { this.c = c; this.stillNeeded = stillNeeded; }
+        final boolean paint;
+        Live(final Component c, final BooleanSupplier stillNeeded, final boolean paint) {
+            this.c = c; this.stillNeeded = stillNeeded; this.paint = paint;
+        }
     }
 
     private static final List<Tween> TWEENS = new ArrayList<>();
@@ -56,11 +59,20 @@ public final class ModernFx {
 
     /** Repaints the component about 30 times a second for as long as the condition holds. */
     public static void keepRepainting(final Component c, final BooleanSupplier stillNeeded) {
+        keepLive(c, stillNeeded, true);
+    }
+
+    /** Checks the condition about 30 times a second for as long as it holds, without repainting anything. */
+    public static void keepChecking(final Component c, final BooleanSupplier stillNeeded) {
+        keepLive(c, stillNeeded, false);
+    }
+
+    private static void keepLive(final Component c, final BooleanSupplier stillNeeded, final boolean paint) {
         if (!ModernTheme.ENABLED) { return; }
         for (final Live l : LIVE) {
             if (l.c == c) { return; }
         }
-        LIVE.add(new Live(c, stillNeeded));
+        LIVE.add(new Live(c, stillNeeded, paint));
         if (!TIMER.isRunning()) { TIMER.start(); }
     }
 
@@ -95,12 +107,8 @@ public final class ModernFx {
                 } catch (final RuntimeException ex) {
                     keep = false;
                 }
-                if (keep) {
-                    l.c.repaint();
-                } else {
-                    it.remove();
-                    l.c.repaint();
-                }
+                if (!keep) { it.remove(); }
+                if (l.paint) { l.c.repaint(); }
             }
         }
         if (TWEENS.isEmpty() && LIVE.isEmpty()) {

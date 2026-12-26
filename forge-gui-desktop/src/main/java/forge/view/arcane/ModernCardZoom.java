@@ -113,13 +113,13 @@ public final class ModernCardZoom extends JComponent {
         ModernFx.animate(110, p -> {
             z.alpha = (float) (a0 * (1 - p));
             z.t = t0 - (t0 * 0.25) * p;
-            z.repaint();
+            z.repaintCard();
         }, () -> {
             if (z.closing) {
+                z.repaintCard();
                 z.source = null;
                 z.card = null;
                 z.closing = false;
-                z.repaint();
             }
         });
     }
@@ -161,9 +161,9 @@ public final class ModernCardZoom extends JComponent {
         ModernFx.animate(hand ? 170 : 150, p -> {
             t = t0 + (1 - t0) * ModernFx.easeOutCubic(p);
             alpha = (float) Math.min(1, p * 2.5);
-            repaint();
+            repaintCard();
         }, null);
-        ModernFx.keepRepainting(this, () -> {
+        ModernFx.keepChecking(this, () -> {
             if (source != null && !closing) {
                 final java.awt.Window active = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
                 final java.awt.Window own = SwingUtilities.getWindowAncestor(this);
@@ -178,9 +178,24 @@ public final class ModernCardZoom extends JComponent {
         });
     }
 
-    @Override
-    protected void paintComponent(final Graphics g0) {
-        if (source == null || card == null || alpha <= 0.01f) { return; }
+    private BufferedImage baked, bakedFrom;
+
+    /** Where the preview was last drawn, so the next frame repaints only that and its new place. */
+    private Rectangle drawnArea;
+
+    /**
+     * Repaints the preview's old and new area. The component covers the whole window, so a plain
+     * repaint() would repaint everything under it on every animation frame.
+     */
+    private void repaintCard() {
+        final Rectangle now = source == null || card == null || from == null || to == null ? null : cardRect();
+        if (now != null) { now.grow(14, 18); } // the soft shadow
+        final Rectangle dirty = drawnArea == null ? now : now == null ? drawnArea : drawnArea.union(now);
+        drawnArea = now;
+        if (dirty != null) { repaint(dirty); }
+    }
+
+    private Rectangle cardRect() {
         final Rectangle r;
         if (fromHand) {
             r = new Rectangle(
@@ -191,13 +206,24 @@ public final class ModernCardZoom extends JComponent {
             final int w = (int) Math.round(to.width * s), h = (int) Math.round(to.height * s);
             r = new Rectangle(to.x + (to.width - w) / 2, to.y + (to.height - h) / 2, w, h);
         }
+        return r;
+    }
+
+    @Override
+    protected void paintComponent(final Graphics g0) {
+        if (source == null || card == null || alpha <= 0.01f) { return; }
+        final Rectangle r = cardRect();
         final float scale = GuiBase.getInterface().getScreenScale();
         final BufferedImage img = ImageCache.getImage(card, viewers,
                 Math.round(to.width * scale), Math.round(to.height * scale));
         if (img == null) { return; }
+        if (bakedFrom != img || baked == null) { // rounded once at full size: each frame is then a plain blit
+            baked = forge.toolbox.RoundedImages.bake(img, img.getWidth(), img.getHeight(), img.getWidth() * 0.085f / 2);
+            bakedFrom = img;
+        }
         final Graphics2D g = (Graphics2D) g0.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
         final float arc = r.width * 0.085f;
         // soft shadow
@@ -205,12 +231,9 @@ public final class ModernCardZoom extends JComponent {
             g.setColor(new Color(0, 0, 0, 16));
             g.fill(new RoundRectangle2D.Float(r.x - i * 1.5f, r.y + i * 2.5f, r.width + i * 3f, r.height + i * 1.5f, arc + i * 3, arc + i * 3));
         }
-        final java.awt.Shape clip = g.getClip();
-        g.clip(new RoundRectangle2D.Float(r.x, r.y, r.width, r.height, arc, arc));
         g.setColor(Color.BLACK);
-        g.fillRect(r.x, r.y, r.width, r.height);
-        g.drawImage(img, r.x, r.y, r.width, r.height, null);
-        g.setClip(clip);
+        g.fill(new RoundRectangle2D.Float(r.x, r.y, r.width, r.height, arc, arc));
+        g.drawImage(baked, r.x, r.y, r.width, r.height, null);
         g.setColor(new Color(255, 255, 255, 50));
         g.draw(new RoundRectangle2D.Float(r.x + 0.5f, r.y + 0.5f, r.width - 1, r.height - 1, arc, arc));
         g.dispose();
