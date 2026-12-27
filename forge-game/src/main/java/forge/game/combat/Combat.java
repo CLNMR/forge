@@ -963,16 +963,23 @@ public class Combat {
         final Game game = playerWhoAttacks.getGame();
         game.copyLastState();
 
-        // tell the GUI who strikes whom, so it can show the blow before the damage lands
+        // tell the GUI who strikes whom, so it can show the blow before the damage lands:
+        // attackers strike their blocker or what they attack, blockers strike the attacker they block
         final Map<forge.game.card.CardView, forge.game.GameEntityView> strikes = new LinkedHashMap<>();
         for (Table.Cell<Card, GameEntity, Integer> cell : damageMap.get().cellSet()) {
             final Card source = cell.getRowKey();
-            if (cell.getValue() == null || cell.getValue() <= 0 || !isAttacking(source)) {
+            if (cell.getValue() == null || cell.getValue() <= 0) {
                 continue;
             }
-            final CardCollectionView blockers = getBlockers(source);
-            final GameEntity struck = blockers.contains(cell.getColumnKey()) || blockers.isEmpty()
-                    ? cell.getColumnKey() : blockers.get(0);
+            GameEntity struck = cell.getColumnKey();
+            if (isAttacking(source)) {
+                final CardCollectionView blockers = getBlockers(source);
+                if (!blockers.isEmpty() && !blockers.contains(struck)) {
+                    struck = blockers.get(0);
+                }
+            } else if (!isBlocking(source) || !(struck instanceof Card)) {
+                continue;
+            }
             strikes.putIfAbsent(source.getView(), struck instanceof Card c ? c.getView()
                     : struck instanceof Player p ? p.getView() : null);
         }
@@ -985,6 +992,9 @@ public class Combat {
         GameEntityCounterTable counterTable = new GameEntityCounterTable();
 
         game.getAction().dealDamage(true, damageMap.get(), preventMap, counterTable, null);
+        if (!strikes.isEmpty()) {
+            game.fireEvent(new forge.game.event.GameEventCombatDamageDealt()); // before anything dies from it
+        }
 
         // copy last state again for dying replacement effects
         game.copyLastState();

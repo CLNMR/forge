@@ -18,6 +18,7 @@ public interface IGameEventVisitor<T> {
     T visit(GameEventCombatChanged event);
     T visit(GameEventCombatEnded event);
     default T visit(GameEventCombatDamage event) { return null; }
+    default T visit(GameEventCombatDamageDealt event) { return null; }
     T visit(GameEventCombatUpdate event);
     T visit(GameEventGameFinished event);
     T visit(GameEventGameOutcome event);

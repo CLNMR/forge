@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Multimap;
 import com.google.common.eventbus.Subscribe;
+import forge.game.GameEntityView;
 import forge.game.GameView;
 import forge.game.card.CardView;
 import forge.game.event.*;
@@ -400,6 +401,7 @@ public class FControlGameEventHandler extends IGameEventVisitor.Base<Void> {
 
     @Override
     public Void visit(final GameEventCardDamaged event) {
+        noteCombatDamage(event.card(), event.amount());
         processCard(event.card(), cardsUpdate);
         return processEvent();
     }
@@ -442,14 +444,41 @@ public class FControlGameEventHandler extends IGameEventVisitor.Base<Void> {
     @Override
     public Void visit(final GameEventCombatDamage event) {
         final int waitMs = matchController.animateCombatDamage(event.strikes());
-        if (waitMs > 0 && !GuiBase.getInterface().isGuiThread()) {
-            try {
-                Thread.sleep(waitMs); // let the attackers reach their targets before damage and deaths show
-            } catch (final InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+        if (waitMs > 0) {
+            combatDamageDealt = new LinkedHashMap<>(); // collects what the blows really deal
+            pauseGame(waitMs); // let the creatures collide before the damage shows
         }
         return null;
+    }
+
+    @Override
+    public Void visit(final GameEventCombatDamageDealt event) {
+        final Map<GameEntityView, Integer> dealt = combatDamageDealt;
+        combatDamageDealt = null;
+        if (dealt != null) {
+            processEvent(); // damage marked and life totals shown now, while the game waits
+            pauseGame(matchController.showCombatDamage(dealt)); // show the damage before anything dies of it
+        }
+        return null;
+    }
+
+    /** Damage of the combat damage step being shown: taken from the events, so prevention is accounted for. */
+    private Map<GameEntityView, Integer> combatDamageDealt;
+
+    private void noteCombatDamage(final GameEntityView target, final int amount) {
+        final Map<GameEntityView, Integer> dealt = combatDamageDealt;
+        if (dealt != null && target != null && amount > 0) {
+            dealt.merge(target, amount, Integer::sum);
+        }
+    }
+
+    private static void pauseGame(final int ms) {
+        if (ms <= 0 || GuiBase.getInterface().isGuiThread()) { return; }
+        try {
+            Thread.sleep(ms);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override
@@ -578,6 +607,7 @@ public class FControlGameEventHandler extends IGameEventVisitor.Base<Void> {
 
     @Override
     public Void visit(final GameEventPlayerDamaged event) {
+        noteCombatDamage(event.target(), event.amount());
         return processEvent();
     }
 

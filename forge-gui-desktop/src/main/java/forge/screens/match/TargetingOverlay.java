@@ -507,7 +507,8 @@ public class TargetingOverlay {
             addArc(endpoints.get(paired.getId()), endpoints.get(c.getId()), ArcConnection.Friends);
             cardsVisualized.add(paired);
         }
-        if (null != combat) {
+        // no combat arrows from where a creature was while it is off fighting (drawn by CardMotion)
+        if (null != combat && !matchUI.getCardMotion().isHidden(c)) {
             // Modern UI: once an attacker is blocked its arrow leaves the defender and points at the blocker(s)
             final FCollection<CardView> planned = combat.getPlannedBlockers(c);
             final boolean blocked = forge.toolbox.ModernTheme.ENABLED
@@ -535,6 +536,7 @@ public class TargetingOverlay {
                 if (cards == null) continue;
                 for (final CardView blockingCard : cards) {
                     if (!attackingCard.equals(c) && !blockingCard.equals(c)) { continue; }
+                    if (matchUI.getCardMotion().isHidden(attackingCard) || matchUI.getCardMotion().isHidden(blockingCard)) { continue; }
                     if (forge.toolbox.ModernTheme.ENABLED) {
                         addArc(endpoints.get(blockingCard.getId()), endpoints.get(attackingCard.getId()), ArcConnection.FoesBlocking);
                     } else {

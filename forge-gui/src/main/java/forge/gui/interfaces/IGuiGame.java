@@ -57,6 +57,14 @@ public interface IGuiGame {
         return 0;
     }
 
+    /**
+     * Combat damage announced by {@link #animateCombatDamage} has been dealt: shows how much each card and player
+     * took. Called on the game thread before creatures die of it; returns how many milliseconds the game should wait.
+     */
+    default int showCombatDamage(Map<GameEntityView, Integer> dealt) {
+        return 0;
+    }
+
     default boolean isLibgdxPort() {
         return GuiBase.getInterface().isLibgdxPort();
     }

@@ -50,10 +50,15 @@ pulsing components repainting, and stops when nothing moves.
   (`toolbox/RoundedImages.java`) so drawing them stays on the GPU.
 - Auto-pass (dock button, or Game menu) waits `YIELD_AUTO_PASS_DELAY_MS` (default 1000 ms, in the
   yield settings) before passing when you have nothing to do, so you can see what happened.
-- When combat damage is dealt each attacker lunges at its blocker or at the player it attacks.
-  The engine announces the blows first (`GameEventCombatDamage`) and the game waits until they
-  land, so damage numbers and dying creatures follow the hit. `-Dforge.motionSlow=5` plays all of
-  this five times slower, for checking it frame by frame.
+- When combat damage is dealt, each attacker and its blockers charge and meet halfway, in the
+  attacker's column (blockers side by side); unblocked attackers run up to the player or
+  planeswalker they attack, lined up next to each other. The engine announces the blows first
+  (`GameEventCombatDamage`) and the game waits until they collide. Once the damage is dealt
+  (`GameEventCombatDamageDealt`, before state-based actions) a red badge shows how much each card
+  and player took (summed from the damage events, so prevention counts), with the creatures held
+  together for 2 s while the game waits; then the survivors go back and the dead leave for the
+  graveyard from where they fought. Combat arrows are hidden while the creatures are away.
+  `-Dforge.motionSlow=5` plays all of this five times slower, for checking it frame by frame.
 - The OK button breathes and catches a light sweep while it waits for you; the board sits on a
   lit floor with a faint duelling circle.
 

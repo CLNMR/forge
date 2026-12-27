@@ -363,6 +363,11 @@ public final class CMatchUI
     }
 
     @Override
+    public int showCombatDamage(final Map<GameEntityView, Integer> dealt) {
+        return cardMotion.showDamage(dealt);
+    }
+
+    @Override
     public void onSnapshotRestored() {
         cardMotion.skipNextSettle();
     }
