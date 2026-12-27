@@ -68,6 +68,18 @@ public class TargetSelection {
         return ability.isTrigger() || getTgt().getMandatory();
     }
 
+    /**
+     * "Up to" targets: OK with nothing chosen is easy to press by accident (a trigger then goes on the
+     * stack doing nothing, and an earlier card draw may make it impossible to undo), so ask first.
+     */
+    private boolean confirmNoTarget() {
+        final forge.util.Localizer loc = forge.util.Localizer.getInstance();
+        final String name = ability.getHostCard() == null ? "" : ability.getHostCard().getTranslatedName();
+        return forge.gamemodes.match.input.InputConfirm.confirm(controller, ability,
+                loc.getMessage("lblConfirmNoTarget", name), false,
+                java.util.List.of(loc.getMessage("lblNoTargetContinue"), loc.getMessage("lblNoTargetChoose")));
+    }
+
     public final boolean chooseTargets(Integer numTargets, Collection<Integer> divisionValues, Predicate<GameObject> filter, boolean optional, boolean canFilterMustTarget) {
         if (!ability.usesTargeting()) {
             throw new RuntimeException("TargetSelection.chooseTargets called for ability that does not target - " + ability);
@@ -182,6 +194,10 @@ public class TargetSelection {
             inp.showAndWait();
             choiceResult = !inp.hasCancelled();
             bTargetingDone = inp.hasPressedOk();
+            if (choiceResult && bTargetingDone && ability.getTargets().isEmpty() && !candidates.isEmpty()
+                    && !controller.isMacroActive() && !confirmNoTarget()) {
+                bTargetingDone = false; // back to choosing a target
+            }
         } else {
             // for every other case an all-purpose GuiChoose
             choiceResult = this.chooseCardFromList(validTargets, true, mandatory);
