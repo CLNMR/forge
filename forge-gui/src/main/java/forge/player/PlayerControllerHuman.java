@@ -1823,7 +1823,26 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
             // auto-passed instead posing a short delay if needed to
             // prevent the game jumping ahead too quick
             int delay = 0;
-            if (stack.isEmpty()) {
+            final boolean nothingToDo = !yieldController.shouldAutoYield()
+                    && yieldController.isAutoPassingNoActions(getLocalPlayerView());
+            final boolean stopHere = !stack.isEmpty() || !isUiSetToSkipPhase(
+                    getGame().getPhaseHandler().getPlayerTurn().getView(), getGame().getPhaseHandler().getPhase());
+            if (nothingToDo && stopHere) {
+                // auto-pass because there is nothing to do: wait a moment (default 1 s) so the
+                // player sees what just happened, at the phases they stop at and for each spell
+                int ms;
+                try {
+                    ms = Integer.parseInt(yieldController.getStringPref(FPref.YIELD_AUTO_PASS_DELAY_MS));
+                } catch (final NumberFormatException e) {
+                    ms = 1000;
+                }
+                delay = Math.max(0, Math.min(10000, ms));
+                if (delay > 0) {
+                    getGui().showPromptMessage(getLocalPlayerView(),
+                            Localizer.getInstance().getMessage("lblAutoPassingNothingToDo"));
+                    getGui().updateButtons(getLocalPlayerView(), false, false, false);
+                }
+            } else if (stack.isEmpty()) {
                 // make sure to briefly pause at phases you're not set up to skip
                 if (!isUiSetToSkipPhase(getGame().getPhaseHandler().getPlayerTurn().getView(),
                         getGame().getPhaseHandler().getPhase())

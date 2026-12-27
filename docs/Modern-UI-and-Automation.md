@@ -43,6 +43,13 @@ pulsing components repainting, and stops when nothing moves.
   their owner's graveyard, exile or library counter. Cards from a hand you can't see fly out of
   its counter. After each batch of GUI updates CardMotion records where every visible card is and
   flies the ones whose zone changed; the real panel stays hidden until its copy lands.
+- A played card (a land, or a spell on its way to the stack, from any player) first flies to the
+  middle of the board and is shown there in full for a second, then flies on. Several plays queue
+  up there; with a long queue the hold shortens, and past 2.5 s cards go straight to their zone.
+  Flights repaint only the area they cover, and card pictures are pre-scaled with rounded corners
+  (`toolbox/RoundedImages.java`) so drawing them stays on the GPU.
+- Auto-pass (dock button, or Game menu) waits `YIELD_AUTO_PASS_DELAY_MS` (default 1000 ms, in the
+  yield settings) before passing when you have nothing to do, so you can see what happened.
 - When combat damage is dealt each attacker lunges at its blocker or at the player it attacks.
   The engine announces the blows first (`GameEventCombatDamage`) and the game waits until they
   land, so damage numbers and dying creatures follow the hit. `-Dforge.motionSlow=5` plays all of

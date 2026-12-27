@@ -113,6 +113,7 @@ public class VYieldSettings extends FDialog {
         y += ROW_HEIGHT + 2;
 
         y = addTimeoutField(x, y, w, prefs);
+        y = addNumberField(x, y, w, prefs, FPref.YIELD_AUTO_PASS_DELAY_MS, "lblAutoPassDelayLabel", "lblAutoPassDelayDesc", "0");
         y = addCheckbox(x, y, w, localizer.getMessage("lblSkipPhaseDelay"), FPref.YIELD_SKIP_PHASE_DELAY, prefs);
         y = addCheckbox(x, y, w, localizer.getMessage("lblSkipResolveDelay"), FPref.YIELD_SKIP_RESOLVE_DELAY, prefs);
 
@@ -195,19 +196,26 @@ public class VYieldSettings extends FDialog {
     }
 
     private int addTimeoutField(int x, int y, int w, ForgePreferences prefs) {
+        return addNumberField(x, y, w, prefs, FPref.YIELD_AVAILABLE_ACTIONS_BUDGET_MS,
+                "lblAutoPassBudgetLabel", "lblAutoPassBudgetDesc", Localizer.getInstance().getMessage("lblDynamic"));
+    }
+
+    /** A labelled field for a number of milliseconds; an empty field stores 0. */
+    private int addNumberField(int x, int y, int w, ForgePreferences prefs, final FPref pref,
+                               String labelKey, String tooltipKey, String ghost) {
         final Localizer loc = Localizer.getInstance();
         final int fieldWidth = DROPDOWN_WIDTH;
         int lblWidth = w - fieldWidth - PADDING;
-        String tooltip = loc.getMessage("lblAutoPassBudgetDesc");
-        FLabel lbl = new FLabel.Builder().text(loc.getMessage("lblAutoPassBudgetLabel"))
+        String tooltip = loc.getMessage(tooltipKey);
+        FLabel lbl = new FLabel.Builder().text(loc.getMessage(labelKey))
                 .fontSize(BODY_FONT_SIZE)
                 .fontAlign(javax.swing.SwingConstants.LEFT).build();
         lbl.setToolTipText(tooltip);
         add(lbl, x, y, lblWidth, ROW_HEIGHT);
 
-        int current = prefs.getPrefInt(FPref.YIELD_AVAILABLE_ACTIONS_BUDGET_MS);
+        int current = prefs.getPrefInt(pref);
         FTextField field = new FTextField.Builder()
-                .ghostText(loc.getMessage("lblDynamic"))
+                .ghostText(ghost)
                 .tooltip(tooltip)
                 .text(current > 0 ? String.valueOf(current) : "")
                 .build();
@@ -222,10 +230,10 @@ public class VYieldSettings extends FDialog {
                 } catch (NumberFormatException nfe) { value = 0; }
                 if (value > 9999) value = 9999;
                 String str = String.valueOf(value);
-                prefs.setPref(FPref.YIELD_AVAILABLE_ACTIONS_BUDGET_MS, str);
+                prefs.setPref(pref, str);
                 prefs.save();
                 IGameController controller = matchUI == null ? null : matchUI.getGameController();
-                if (controller != null) controller.setYieldPref(FPref.YIELD_AVAILABLE_ACTIONS_BUDGET_MS, str);
+                if (controller != null) controller.setYieldPref(pref, str);
             }
             @Override public void insertUpdate(DocumentEvent e)  { save(); }
             @Override public void removeUpdate(DocumentEvent e)  { save(); }

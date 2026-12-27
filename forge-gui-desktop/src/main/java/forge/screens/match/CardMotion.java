@@ -48,6 +48,8 @@ import forge.view.arcane.CardPanel;
  */
 public final class CardMotion {
     private static final int FLY_MS = 430, LEAVE_MS = 480, LUNGE_OUT_MS = 190, LUNGE_BACK_MS = 260;
+    /** A played card first flies to the middle of the board and is shown there in full for a moment. */
+    private static final int SHOW_IN_MS = 300, SHOW_HOLD_MS = 1000, SHOW_HOLD_BUSY_MS = 600, SHOW_MAX_BACKLOG_MS = 2500;
     /** Debugging aid: -Dforge.motionSlow=5 plays every motion five times slower. */
     private static final int SLOW = Math.max(1, Integer.getInteger("forge.motionSlow", 1));
     private static final float REVEAL_AT = 0.82f; // when the real panel takes over from an arriving card
@@ -71,6 +73,8 @@ public final class CardMotion {
     private boolean settleQueued, skipNext, attached;
     /** What the flights covered in the last frame: the next frame repaints that and their new area only. */
     private Rectangle drawn;
+    /** When the middle of the board is free for the next played card (several plays queue up there). */
+    private long showcaseFreeAt;
 
     CardMotion(final CMatchUI matchUI) {
         this.matchUI = matchUI;
@@ -165,19 +169,21 @@ public final class CardMotion {
             if (from != null) {
                 if (from.zone != to.zone || from.player != null && !from.player.equals(to.player)) {
                     if (to.zone != ZoneType.Hand) { // the hand animates its own arrivals from lastSeen()
-                        arrive(to, cardShaped(from.r), from.angle);
+                        final boolean playedCard = from.zone == ZoneType.Hand
+                                && (to.zone == ZoneType.Stack || to.zone == ZoneType.Battlefield);
+                        arrive(to, cardShaped(from.r), from.angle, playedCard);
                     }
                 }
             } else if (to.zone == ZoneType.Battlefield && played) {
                 final Rectangle hand = zoneAnchor(to.player, ZoneType.Hand);
                 if (hand != null) {
-                    arrive(to, centeredCard(hand, 0.35), 0);
+                    arrive(to, centeredCard(hand, 0.35), 0, true);
                 }
             } else if (to.zone == ZoneType.Stack && !stackShown) {
                 // cast from a hand we can't see: fly out of its owner's hand counter
                 final Rectangle hand = zoneAnchor(to.player, ZoneType.Hand);
                 if (hand != null) {
-                    arrive(to, centeredCard(hand, 0.35), 0);
+                    arrive(to, centeredCard(hand, 0.35), 0, true);
                 }
             }
         }
@@ -260,17 +266,61 @@ public final class CardMotion {
 
     // ---------------------------------------------------------------- flights
 
-    private void arrive(final Spot to, final Rectangle2D fromRect, final double fromAngle) {
-        final BufferedImage img = cardImage(to.card, to.r);
+    /**
+     * A card turned up in a new zone: it flies there from where it was. A played card (a land, or a spell
+     * on its way to the stack) is first shown in full in the middle of the board.
+     */
+    private void arrive(final Spot to, final Rectangle2D fromRect, final double fromAngle, final boolean showcase) {
+        final long now = System.currentTimeMillis();
+        final Rectangle2D stage = showcase ? showcaseRect() : null;
+        final int queued = (int) Math.max(0, showcaseFreeAt - now - SHOW_IN_MS * SLOW);
+        if (stage == null || queued > SHOW_MAX_BACKLOG_MS * SLOW) { // too many plays at once: go straight there
+            final BufferedImage img = cardImage(to.card, Math.max(140, Math.min(420, to.r.height * 2)));
+            if (img == null) { return; }
+            final Flight f = new Flight(img, fromRect, cardShaped(to.r), FLY_MS);
+            f.cardId = to.card.getId();
+            f.angleFrom = fromAngle;
+            f.angleTo = to.angle;
+            f.arriving = true;
+            hidden.add(f.cardId);
+            repaintCard(to.card);
+            start(f);
+            return;
+        }
+        final double scale = layer.getGraphicsConfiguration() == null ? 1
+                : layer.getGraphicsConfiguration().getDefaultTransform().getScaleX();
+        final BufferedImage img = cardImage(to.card, (int) Math.round(stage.getHeight() * scale));
         if (img == null) { return; }
-        final Flight f = new Flight(img, fromRect, cardShaped(to.r), FLY_MS);
-        f.cardId = to.card.getId();
-        f.angleFrom = fromAngle;
-        f.angleTo = to.angle;
-        f.arriving = true;
-        hidden.add(f.cardId);
+        final Flight show = new Flight(img, fromRect, stage, SHOW_IN_MS);
+        show.cardId = to.card.getId();
+        show.angleFrom = fromAngle;
+        show.hold = (queued > 0 ? SHOW_HOLD_BUSY_MS : SHOW_HOLD_MS) * SLOW;
+        show.delay = queued;
+        final Flight land = new Flight(img, stage, cardShaped(to.r), FLY_MS);
+        land.cardId = show.cardId;
+        land.angleTo = to.angle;
+        land.arriving = true;
+        hidden.add(show.cardId);
         repaintCard(to.card);
-        start(f);
+        start(show);
+        land.delay = (int) Math.max(0, show.start + show.ms + show.hold - now);
+        start(land);
+        showcaseFreeAt = show.start + show.ms + show.hold;
+    }
+
+    /** Where a played card is shown: big, in the middle of the battlefields. */
+    private Rectangle2D showcaseRect() {
+        Rectangle area = null;
+        for (final VField f : matchUI.getFieldViews()) {
+            final Component c = f.getTabletop();
+            if (!c.isShowing()) { continue; }
+            final Rectangle r = SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), layer);
+            area = area == null ? r : area.union(r);
+        }
+        if (area == null || area.height < 120) { return null; }
+        final double h = Math.max(240, Math.min(440, area.height * 0.55));
+        final double w = h / CardPanel.ASPECT_RATIO;
+        return new Rectangle2D.Double(area.getCenterX() - w / 2, area.getCenterY() - h / 2, w, h);
     }
 
     private void leave(final Spot from) {
@@ -290,7 +340,7 @@ public final class CardMotion {
         if (zone[0] == ZoneType.Battlefield) { return; } // still around, just not drawn (e.g. attached)
         final Rectangle target = now == null ? null : zoneAnchor(owner[0], zone[0]);
         final CardView face = now != null && zone[0] != ZoneType.Library && zone[0] != ZoneType.Hand ? now : from.card;
-        final BufferedImage img = cardImage(face, from.r);
+        final BufferedImage img = cardImage(face, Math.max(140, Math.min(420, from.r.height * 2)));
         if (img == null) { return; }
         final Rectangle2D start = cardShaped(from.r);
         final Rectangle2D end;
@@ -301,6 +351,7 @@ public final class CardMotion {
                     start.getWidth() * 0.7, start.getHeight() * 0.7);
         }
         final Flight f = new Flight(img, start, end, target != null ? LEAVE_MS : 320);
+        f.cardId = from.card.getId();
         f.angleFrom = from.angle;
         f.alphaEnd = target != null ? 0.55f : 0f;
         // a creature that dies from the blow it just struck leaves once it is back in its place
@@ -371,7 +422,25 @@ public final class CardMotion {
     }
 
     private void start(final Flight f) {
-        f.start = System.currentTimeMillis() + f.delay;
+        final long now = System.currentTimeMillis();
+        if (!f.lunge && f.cardId >= 0) {
+            // the card is still on its way somewhere (shown in the middle, say): go on from there afterwards
+            for (final Flight other : new ArrayList<>(flights)) {
+                if (other.lunge || other.cardId != f.cardId || other == f) { continue; }
+                if (now < other.start && other.arriving) {
+                    // replaces a move that has not begun yet
+                    flights.remove(other);
+                    f.from = other.from;
+                    f.angleFrom = other.angleFrom;
+                    f.delay = (int) Math.max(f.delay, other.start - now);
+                } else {
+                    f.from = other.to;
+                    f.angleFrom = other.angleTo;
+                    f.delay = (int) Math.max(f.delay, other.start + other.ms + other.hold - now);
+                }
+            }
+        }
+        f.start = now + f.delay;
         flights.add(f);
         if (!timer.isRunning()) { timer.start(); }
         repaintFlights();
@@ -385,6 +454,11 @@ public final class CardMotion {
             final Rectangle b = f.bounds(now);
             if (b != null) { area = area == null ? b : area.union(b); }
         }
+        boolean still = area != null && area.equals(drawn);
+        for (final Flight f : flights) {
+            if (!f.isStill(now)) { still = false; break; }
+        }
+        if (still) { return; } // only a card held in the middle: nothing moves
         final Rectangle dirty = drawn == null ? area : area == null ? drawn : drawn.union(area);
         drawn = area;
         if (dirty != null) { layer.repaint(dirty); }
@@ -396,12 +470,12 @@ public final class CardMotion {
             final float t = f.progress(now);
             if (f.arriving && !f.revealed && t >= REVEAL_AT) {
                 f.revealed = true;
-                hidden.remove(f.cardId);
+                if (!movesLater(f)) { hidden.remove(f.cardId); }
                 final CardPanel p = battlefieldPanel(cardOf(f.cardId));
                 if (p != null) { p.markArrival(); p.repaint(); }
                 matchUI.getCStack().getView().repaintSelection();
             }
-            if (t >= 1) {
+            if (now >= f.start + f.ms + f.hold) {
                 flights.remove(f);
                 if (f.lunge) {
                     hidden.remove(f.cardId);
@@ -420,6 +494,14 @@ public final class CardMotion {
         }
     }
 
+    /** True if the card has another move queued after this flight, so it must stay hidden where it is. */
+    private boolean movesLater(final Flight f) {
+        for (final Flight other : flights) {
+            if (other != f && !other.lunge && other.cardId == f.cardId && other.start > f.start) { return true; }
+        }
+        return false;
+    }
+
     private CardView cardOf(final int id) {
         final Spot s = last.get(id);
         return s == null ? null : s.card;
@@ -427,8 +509,7 @@ public final class CardMotion {
 
     // ---------------------------------------------------------------- images and geometry
 
-    private BufferedImage cardImage(final CardView card, final Rectangle near) {
-        final int h = Math.max(140, Math.min(420, near.height * 2));
+    private BufferedImage cardImage(final CardView card, final int h) {
         final int w = Math.round(h / CardPanel.ASPECT_RATIO);
         try {
             final BufferedImage img = ImageCache.getImage(card, matchUI.getLocalPlayers(), w, h);
@@ -472,8 +553,11 @@ public final class CardMotion {
         final BufferedImage img;
         /** The card with its corners cut away, drawn without a clip (a clipped draw is slow software rendering). */
         private BufferedImage rounded;
-        final Rectangle2D from, to;
+        Rectangle2D from;
+        final Rectangle2D to;
         final int ms;
+        /** How long the card stays where it arrived before the flight ends (a played card shown in full). */
+        int hold;
         int cardId = -1, delay;
         long start;
         double angleFrom, angleTo;
@@ -485,6 +569,11 @@ public final class CardMotion {
             this.from = from;
             this.to = to;
             this.ms = ms * SLOW;
+        }
+
+        /** True while nothing about this flight changes on screen: waiting to begin, or holding still. */
+        boolean isStill(final long now) {
+            return now < start ? !lunge : now >= start + ms && (hold > 0 || !arriving);
         }
 
         float progress(final long now) {
